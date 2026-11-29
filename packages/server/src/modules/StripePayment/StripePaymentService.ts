@@ -2,8 +2,6 @@ import { Injectable, Scope } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import stripe from 'stripe';
 
-const origin = 'https://cfdf-102-164-97-88.ngrok-free.app';
-
 @Injectable({ scope: Scope.DEFAULT })
 export class StripePaymentService {
   public stripe: stripe;
@@ -17,6 +15,26 @@ export class StripePaymentService {
     this.stripe = new stripe(secretKey, {
       apiVersion: '2024-06-20',
     });
+  }
+
+  /**
+   * Whether payments go straight into the Stripe account that owns the
+   * server secret key (no Stripe Connect).
+   * @returns {boolean}
+   */
+  public isDirectMode(): boolean {
+    return this.config.get('stripePayment.mode') === 'direct';
+  }
+
+  /**
+   * Request options that route a Stripe API call to the given account.
+   * In direct mode calls always run against the key owner's own account.
+   * @param {string} stripeAccountId
+   */
+  public getRequestOptions(stripeAccountId?: string): stripe.RequestOptions {
+    if (this.isDirectMode() || !stripeAccountId) return {};
+
+    return { stripeAccount: stripeAccountId };
   }
 
   /**
@@ -46,6 +64,7 @@ export class StripePaymentService {
    * @returns {Promise<stripe.Response<stripe.AccountLink>}
    */
   public async createAccountLink(accountId: string) {
+    const origin = this.config.get('app.baseUrl');
     try {
       const accountLink = await this.stripe.accountLinks.create({
         account: accountId,

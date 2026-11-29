@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GetPaymentMethodsPOJO } from '../types';
 import { GetStripeAuthorizationLinkService } from '../../StripePayment/GetStripeAuthorizationLink';
+import { ConnectOwnStripeAccountService } from '../../StripePayment/ConnectOwnStripeAccount';
 import { PaymentIntegration } from '../models/PaymentIntegration.model';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 
@@ -10,6 +11,7 @@ export class GetPaymentMethodsStateService {
   constructor(
     private readonly getStripeAuthorizationLinkService: GetStripeAuthorizationLinkService,
     private readonly configService: ConfigService,
+    private readonly connectOwnStripeAccountService: ConnectOwnStripeAccountService,
 
     @Inject(PaymentIntegration.name)
     private readonly paymentIntegrationModel: TenantModelProxy<
@@ -23,12 +25,18 @@ export class GetPaymentMethodsStateService {
    * @returns {Promise<GetPaymentMethodsPOJO>}
    */
   public async getPaymentMethodsState(): Promise<GetPaymentMethodsPOJO> {
-    const stripePayment = await this.paymentIntegrationModel()
+    const foundStripePayment = await this.paymentIntegrationModel()
       .query()
       .orderBy('createdAt', 'ASC')
       .findOne({
         service: 'Stripe',
       });
+    // In direct mode, pick up Stripe's verification finishing on its own.
+    const stripePayment = foundStripePayment
+      ? await this.connectOwnStripeAccountService.refreshAccountStatus(
+          foundStripePayment,
+        )
+      : foundStripePayment;
     const isStripeAccountCreated = !!stripePayment;
     const isStripePaymentEnabled = stripePayment?.paymentEnabled;
     const isStripePayoutEnabled = stripePayment?.payoutEnabled;
@@ -42,8 +50,14 @@ export class GetPaymentMethodsStateService {
     const stripeCurrencies = ['USD', 'EUR'];
     const stripeRedirectUrl = 'https://your-stripe-redirect-url.com';
     const isStripeServerConfigured = this.isStripePaymentConfigured();
+    const stripeMode =
+      this.configService.get('stripePayment.mode') === 'connect'
+        ? 'connect'
+        : 'direct';
     const stripeAuthLink =
-      this.getStripeAuthorizationLinkService.getStripeAuthLink();
+      stripeMode === 'connect'
+        ? this.getStripeAuthorizationLinkService.getStripeAuthLink()
+        : '';
 
     const paymentMethodPOJO: GetPaymentMethodsPOJO = {
       stripe: {
@@ -58,6 +72,7 @@ export class GetPaymentMethodsStateService {
         stripeCurrencies,
         stripeAuthLink,
         stripeRedirectUrl,
+        stripeMode,
       },
     };
     return paymentMethodPOJO;
@@ -68,10 +83,12 @@ export class GetPaymentMethodsStateService {
    * @returns {boolean}
    */
   private isStripePaymentConfigured() {
-    return (
+    return !!(
       this.configService.get('stripePayment.secretKey') &&
-      this.configService.get('stripePayment.publishableKey') &&
-      this.configService.get('stripePayment.webhooksSecret')
+      this.configService.get('stripePayment.webhooksSecret') &&
+      (this.configService.get('stripePayment.mode') === 'direct' ||
+        (this.configService.get('stripePayment.publishableKey') &&
+          this.configService.get('stripePayment.clientId')))
     );
   }
 }

@@ -57,6 +57,7 @@ function InvoiceFormRoot({}: InvoiceFormRootProps) {
     submitPayload,
     saleInvoiceState,
     invoiceSettings,
+    paymentServices,
   } = useInvoiceFormContext();
 
   const invoiceNextNumber = invoiceSettings?.nextNumber as number | undefined;
@@ -94,6 +95,9 @@ function InvoiceFormRoot({}: InvoiceFormRootProps) {
         invoiceMessage: defaultTo(invoiceCustomerNotes, ''),
         termsConditions: defaultTo(invoiceTermsConditions, ''),
         pdfTemplateId: saleInvoiceState?.defaultTemplateId ?? '',
+        // Turn on every connected online payment option (e.g. Stripe) for new
+        // invoices, so each one gets a Pay now button by default.
+        paymentMethods: defaultPaymentMethods(paymentServices),
         ...(Array.isArray(newInvoice) ? {} : newInvoice),
       };
   // Handles form submit.
@@ -211,3 +215,20 @@ function InvoiceFormRoot({}: InvoiceFormRootProps) {
 }
 
 export const InvoiceForm = FF.pipe(InvoiceFormRoot, withDashboardActions);
+
+/**
+ * Enables every available online payment service on a new invoice.
+ */
+function defaultPaymentMethods(
+  paymentServices: unknown,
+): Record<string, { enable: boolean }> {
+  if (!Array.isArray(paymentServices)) return {};
+
+  return paymentServices.reduce(
+    (acc: Record<string, { enable: boolean }>, service: { id?: number }) => {
+      if (service?.id) acc[service.id] = { enable: true };
+      return acc;
+    },
+    {},
+  );
+}

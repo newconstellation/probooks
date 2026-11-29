@@ -4,6 +4,7 @@ import { CreateStripeAccountDTO } from './types';
 import { ExchangeStripeOAuthTokenService } from './ExchangeStripeOauthToken';
 import { GetStripeAuthorizationLinkService } from './GetStripeAuthorizationLink';
 import { Injectable } from '@nestjs/common';
+import { ConnectOwnStripeAccountService } from './ConnectOwnStripeAccount';
 
 @Injectable()
 export class StripePaymentApplication {
@@ -12,7 +13,15 @@ export class StripePaymentApplication {
     private readonly createStripeAccountLinkService: CreateStripeAccountLinkService,
     private readonly exchangeStripeOAuthTokenService: ExchangeStripeOAuthTokenService,
     private readonly getStripeConnectLinkService: GetStripeAuthorizationLinkService,
+    private readonly connectOwnStripeAccountService: ConnectOwnStripeAccountService,
   ) {}
+
+  /**
+   * Connects the Stripe account that owns the server keys (direct mode).
+   */
+  public connectOwnAccount() {
+    return this.connectOwnStripeAccountService.connectOwnAccount();
+  }
 
   /**
    * Creates a new Stripe account.

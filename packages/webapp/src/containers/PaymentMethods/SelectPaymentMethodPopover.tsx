@@ -30,8 +30,8 @@ export function PaymentOptionsButtonPopver({
           <Stack spacing={8}>
             {paymentMethods?.map((service, key) => (
               <PaymentMethodSelectField
-                name={`payment_methods.${service.id}.enable`}
-                label={'Card (Stripe)'}
+                name={`paymentMethods.${service.id}.enable`}
+                label={'Card or bank (Stripe)'}
                 key={key}
               />
             ))}

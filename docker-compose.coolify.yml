@@ -80,6 +80,12 @@ services:
       - MAIL_SECURE=${MAIL_SECURE:-}
       - MAIL_FROM_NAME=${MAIL_FROM_NAME:-ProBooks}
       - MAIL_FROM_ADDRESS=${MAIL_FROM_ADDRESS:-}
+      # Online invoice payments with Stripe (optional). Leave blank to turn off.
+      # See docs/stripe-payments.md.
+      - STRIPE_PAYMENT_MODE=direct
+      - STRIPE_PAYMENT_SECRET_KEY=${STRIPE_PAYMENT_SECRET_KEY:-}
+      - STRIPE_PAYMENT_PUBLISHABLE_KEY=${STRIPE_PAYMENT_PUBLISHABLE_KEY:-}
+      - STRIPE_PAYMENT_WEBHOOKS_SECRET=${STRIPE_PAYMENT_WEBHOOKS_SECRET:-}
       - THROTTLE_GLOBAL_TTL=60000
       - THROTTLE_GLOBAL_LIMIT=300
       - THROTTLE_AUTH_TTL=60000

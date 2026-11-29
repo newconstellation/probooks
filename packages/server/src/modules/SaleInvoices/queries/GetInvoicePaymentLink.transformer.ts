@@ -113,7 +113,9 @@ export class GetInvoicePaymentLinkMetaTransformer extends SaleInvoiceTransformer
 
   protected hasStripePaymentMethod(invoice) {
     return invoice.paymentMethods.some(
-      (paymentMethod) => paymentMethod.paymentIntegration.service === 'Stripe',
+      (paymentMethod) =>
+        paymentMethod.enable &&
+        paymentMethod.paymentIntegration?.service === 'Stripe',
     );
   }
 

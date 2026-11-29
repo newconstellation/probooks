@@ -38,9 +38,21 @@ export class StripeWebhooksSubscriber {
   async handleCheckoutSessionCompleted({
     event,
   }: StripeCheckoutSessionCompletedEventPayload) {
-    const { metadata } = event.data.object;
+    const session = event.data.object;
+    const metadata = session.metadata || {};
+
+    // Ignore checkouts that were not started from a Probooks invoice link
+    // (in direct mode every checkout on the Stripe account reaches us).
+    if (metadata.resource !== 'SaleInvoice') return;
+
+    // Bank payments (ACH) complete later; `checkout.session.async_payment_succeeded`
+    // arrives with `paid` once the money clears.
+    if (session.payment_status !== 'paid') return;
+
     const tenantId = parseInt(metadata.tenantId, 10);
     const saleInvoiceId = parseInt(metadata.saleInvoiceId, 10);
+
+    if (!tenantId || !saleInvoiceId) return;
 
     const tenant = await this.tenantModel
       .query()
@@ -58,16 +70,20 @@ export class StripeWebhooksSubscriber {
     this.clsService.set('organizationId', tenant.organizationId);
     this.clsService.set('userId', user.id);
 
-    // Get the amount from the event
-    const amount = event.data.object.amount_total;
-
     // Convert from Stripe amount (cents) to normal amount (dollars)
-    const amountInDollars = amount / 100;
+    const amountInDollars = session.amount_total / 100;
+
+    // The payment intent id is what the Stripe dashboard shows for a payment.
+    const stripeReference =
+      (typeof session.payment_intent === 'string'
+        ? session.payment_intent
+        : session.payment_intent?.id) || session.id;
 
     // Creates a new payment received transaction.
     await this.createPaymentReceiveStripePayment.createPaymentReceived(
       saleInvoiceId,
       amountInDollars,
+      stripeReference,
     );
   }
 
@@ -77,11 +93,11 @@ export class StripeWebhooksSubscriber {
    */
   @OnEvent(events.stripeWebhooks.onAccountUpdated)
   async handleAccountUpdated({ event }: StripeWebhookEventPayload) {
-    const { metadata } = event.data.object;
     const account = event.data.object;
-    const tenantId = parseInt(metadata.tenantId, 10);
+    const metadata = account?.metadata;
 
-    if (!metadata?.paymentIntegrationId || !metadata.tenantId) return;
+    if (!metadata?.paymentIntegrationId || !metadata?.tenantId) return;
+    const tenantId = parseInt(metadata.tenantId, 10);
 
     // Find the tenant or throw not found error.
     await this.tenantModel.query().findById(tenantId).throwIfNotFound();

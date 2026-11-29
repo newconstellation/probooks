@@ -7,6 +7,7 @@ export const STRIPE_INTEGRATION_ROUTES = {
   ACCOUNT_LINK: '/api/stripe/account_link',
   ACCOUNT: '/api/stripe/account',
   ACCOUNT_SESSION: '/api/stripe/account_session',
+  OWN_ACCOUNT: '/api/stripe/own_account',
 } as const;
 
 export interface GetStripeConnectLinkResponse {
@@ -87,6 +88,19 @@ export async function fetchCreateStripeAccount(
     .create();
   const { data } = await post({});
   return data as CreateStripeAccountResponse;
+}
+
+/**
+ * Connects the Stripe account that owns the server keys (direct mode).
+ */
+export async function fetchConnectOwnStripeAccount(
+  fetcher: ApiFetcher,
+): Promise<void> {
+  const post = fetcher
+    .path(STRIPE_INTEGRATION_ROUTES.OWN_ACCOUNT)
+    .method('post')
+    .create();
+  await post({});
 }
 
 export async function fetchCreateStripeAccountSession(

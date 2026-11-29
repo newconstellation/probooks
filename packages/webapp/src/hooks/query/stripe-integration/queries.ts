@@ -4,6 +4,7 @@ import {
   fetchCreateStripeAccountLink,
   fetchCreateStripeAccountSession,
   fetchCreateStripeAccount,
+  fetchConnectOwnStripeAccount,
 } from '@bigcapital/sdk-ts';
 import {
   useMutation,
@@ -12,8 +13,10 @@ import {
   UseQueryOptions,
   UseQueryResult,
   useQuery,
+  useQueryClient,
 } from '@tanstack/react-query';
 import { useApiFetcher } from '../../useRequest';
+import { paymentServicesKeys } from '../payment-services/query-keys';
 import { stripeIntegrationKeys } from './query-keys';
 import type {
   GetStripeConnectLinkResponse,
@@ -124,6 +127,24 @@ export const useSetStripeAccountCallback = (
       fetchExchangeStripeOAuth(fetcher, { code: values.code }).then(
         () => ({ success: true }) as StripeAccountCallbackMutationResponse,
       ),
+    ...options,
+  });
+};
+
+// Connect the server's own Stripe account (direct mode)
+// ------------------------------------
+export const useConnectOwnStripeAccount = (
+  options?: UseMutationOptions<void, Error, void>,
+): UseMutationResult<void, Error, void> => {
+  const fetcher = useApiFetcher();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: () => fetchConnectOwnStripeAccount(fetcher),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: paymentServicesKeys.state() });
+      queryClient.invalidateQueries({ queryKey: paymentServicesKeys.list() });
+    },
     ...options,
   });
 };

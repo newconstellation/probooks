@@ -26,7 +26,7 @@ function StripePreSetupDialogRoot({
       name={dialogName}
       isOpen={isOpen}
       payload={payload}
-      title={'Connect a Stripe account to accept card payments'}
+      title={'Connect Stripe to get paid online'}
       canEscapeJeyClose={true}
       autoFocus={true}
       style={{ width: 500 }}

@@ -190,7 +190,8 @@ function InvoiceFormProvider({
     isCustomersLoading ||
     isEstimateLoading ||
     isSettingsLoading ||
-    isInvoiceStateLoading;
+    isInvoiceStateLoading ||
+    isPaymentServicesLoading;
 
   const provider: InvoiceFormContextValue = {
     invoice,

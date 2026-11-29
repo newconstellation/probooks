@@ -2104,6 +2104,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stripe/own_account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect own Stripe account
+         * @description Links the Stripe account that owns the server secret key, so invoices can be paid online without Stripe Connect.
+         */
+        post: operations["StripeIntegrationController_connectOwnAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stripe/account_session": {
         parameters: {
             query?: never;
@@ -19804,6 +19824,12 @@ export interface components {
              * @example https://app.example.com/settings/payment
              */
             stripeRedirectUrl: string | null;
+            /**
+             * @description How Stripe is linked: `direct` uses the server owner account, `connect` uses Stripe Connect OAuth.
+             * @example direct
+             * @enum {string}
+             */
+            stripeMode: "direct" | "connect";
         };
         GetPaymentMethodsStateDto: {
             /** @description Stripe payment integration state. */
@@ -25336,6 +25362,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CreateStripeAccountResponseDto"];
                 };
+            };
+        };
+    };
+    StripeIntegrationController_connectOwnAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successfully connected the Stripe account */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

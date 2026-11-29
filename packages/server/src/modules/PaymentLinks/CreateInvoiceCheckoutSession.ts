@@ -9,8 +9,7 @@ import { StripeInvoiceCheckoutSessionPOJO } from '../StripePayment/StripePayment
 import { ModelObject } from 'objection';
 import { ConfigService } from '@nestjs/config';
 import { assertPaymentLinkAccessible } from './payment-link.utils';
-
-const origin = 'http://localhost';
+import { ServiceError } from '../Items/ServiceError';
 
 @Injectable()
 export class CreateInvoiceCheckoutSession {
@@ -64,21 +63,40 @@ export class CreateInvoiceCheckoutSession {
     const invoice = await this.saleInvoiceModel()
       .query()
       .findById(paymentLink.resourceId)
-      .withGraphFetched('paymentMethods')
+      .withGraphFetched('paymentMethods.paymentIntegration')
+      .withGraphFetched('customer')
       .throwIfNotFound();
 
     // It will be only one Stripe payment method associated to the invoice.
     const stripePaymentMethod = invoice.paymentMethods?.find(
-      (method) => method.paymentIntegration?.service === 'Stripe',
+      (method) =>
+        method.enable && method.paymentIntegration?.service === 'Stripe',
     );
+    if (!stripePaymentMethod) {
+      throw new ServiceError(
+        'STRIPE_PAYMENT_NOT_ENABLED',
+        'Online payment is not turned on for this invoice.',
+      );
+    }
+    if (!(invoice.dueAmount > 0)) {
+      throw new ServiceError(
+        'INVOICE_ALREADY_PAID',
+        'This invoice is already paid.',
+      );
+    }
     const stripeAccountId = stripePaymentMethod?.paymentIntegration?.accountId;
     const _paymentIntegrationId = stripePaymentMethod?.paymentIntegration?.id;
 
     // Creates checkout session for the given invoice.
-    const session = await this.createCheckoutSession(invoice, stripeAccountId, {
-      tenantId: paymentLink.tenantId,
-      paymentLinkId: paymentLink.id,
-    });
+    const session = await this.createCheckoutSession(
+      invoice,
+      publicPaymentLinkId,
+      stripeAccountId,
+      {
+        tenantId: paymentLink.tenantId,
+        paymentLinkId: paymentLink.id,
+      },
+    );
     return {
       sessionId: session.id,
       publishableKey: this.configService.get('stripePayment.publishableKey'),
@@ -88,40 +106,65 @@ export class CreateInvoiceCheckoutSession {
 
   /**
    * Creates a new Stripe checkout session for the given sale invoice.
-   * @param {ISaleInvoice} invoice - The sale invoice for which the checkout session is created.
-   * @param {string} stripeAccountId - The Stripe account ID associated with the payment method.
-   * @returns {Promise<any>} - The created Stripe checkout session.
+   * Charges the amount still due, so partly paid invoices only collect the rest.
+   * Payment methods come from the Stripe dashboard settings (card, Apple Pay,
+   * Google Pay, US bank account/ACH, ...), so nothing is hard-coded here.
+   * @param {SaleInvoice} invoice - The sale invoice to pay.
+   * @param {string} publicPaymentLinkId - Public payment link id, to return to.
+   * @param {string} stripeAccountId - Connected Stripe account (connect mode).
+   * @returns {Promise<Stripe.Checkout.Session>}
    */
   private createCheckoutSession(
     invoice: ModelObject<SaleInvoice>,
+    publicPaymentLinkId: string,
     stripeAccountId?: string,
     metadata?: Record<string, any>,
   ) {
+    const baseUrl = this.configService.get('app.baseUrl');
+    const returnUrl = `${baseUrl}/payment/${publicPaymentLinkId}`;
+    const sessionMetadata = {
+      saleInvoiceId: String(invoice.id),
+      resource: 'SaleInvoice',
+      ...Object.fromEntries(
+        Object.entries(metadata || {}).map(([k, v]) => [k, String(v)]),
+      ),
+    };
+    const customerEmail = invoice.customer?.email || undefined;
+
     return this.stripePaymentService.stripe.checkout.sessions.create(
       {
-        payment_method_types: ['card'],
         line_items: [
           {
             price_data: {
-              currency: invoice.currencyCode,
+              currency: invoice.currencyCode.toLowerCase(),
               product_data: {
-                name: invoice.invoiceNo,
+                name: `Invoice ${invoice.invoiceNo}`,
               },
-              unit_amount: invoice.total * 100, // Amount in cents
+              unit_amount: toStripeAmount(invoice.dueAmount),
             },
             quantity: 1,
           },
         ],
         mode: 'payment',
-        success_url: `${origin}/success`,
-        cancel_url: `${origin}/cancel`,
-        metadata: {
-          saleInvoiceId: invoice.id,
-          resource: 'SaleInvoice',
-          ...metadata,
+        ...(customerEmail ? { customer_email: customerEmail } : {}),
+        client_reference_id: String(invoice.id),
+        success_url: `${returnUrl}?paid=1`,
+        cancel_url: returnUrl,
+        metadata: sessionMetadata,
+        payment_intent_data: {
+          description: `Invoice ${invoice.invoiceNo}`,
+          metadata: sessionMetadata,
         },
       },
-      { stripeAccount: stripeAccountId },
+      this.stripePaymentService.getRequestOptions(stripeAccountId),
     );
   }
 }
+
+/**
+ * Converts a money amount to Stripe's smallest currency unit (cents).
+ * @param {number} amount
+ * @returns {number}
+ */
+export const toStripeAmount = (amount: number): number =>
+  Math.round(Number(amount) * 100);

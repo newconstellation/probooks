@@ -1,4 +1,4 @@
-import { Text, Classes, Button, Intent } from '@blueprintjs/core';
+import { Text, Classes, Button, Callout, Intent } from '@blueprintjs/core';
 import { css } from '@emotion/css';
 import clsx from 'classnames';
 import styles from './PaymentPortal.module.scss';
@@ -15,6 +15,10 @@ import { downloadFile } from '@/hooks/useDownloadFile';
 export function PaymentPortal() {
   const { openDrawer } = useDrawerActions();
   const { sharableLinkMeta, linkId } = usePaymentPortalBoot();
+  // Stripe sends the client back here with `?paid=1` after checkout.
+  const isJustPaid =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('paid') === '1';
   const {
     mutateAsync: createStripeCheckoutSession,
     isPending: isStripeCheckoutLoading,
@@ -52,7 +56,8 @@ export function PaymentPortal() {
   const handlePayButtonClick = () => {
     createStripeCheckoutSession({ linkId })
       .then((session) => {
-        window.open(session.redirectTo);
+        // Same tab, so pop-up blockers don't stop the checkout page.
+        window.location.assign(session.redirectTo);
       })
       .catch((error) => {
         AppToaster.show({
@@ -65,6 +70,16 @@ export function PaymentPortal() {
   return (
     <Box className={styles.root} my={'40px'} mx={'auto'}>
       <Stack spacing={0} className={styles.body}>
+        {isJustPaid && (
+          <Callout
+            intent={Intent.SUCCESS}
+            icon={null}
+            style={{ marginBottom: 20, borderRadius: 8 }}
+          >
+            Thank you! Your payment was received. Bank (ACH) payments can take a
+            few business days to clear.
+          </Callout>
+        )}
         <Stack>
           <Group spacing={10}>
             {sharableLinkMeta?.brandingTemplate?.companyLogoUri && (
@@ -168,7 +183,8 @@ export function PaymentPortal() {
           </Button>
 
           {sharableLinkMeta?.isReceivable &&
-            sharableLinkMeta?.hasStripePaymentMethod && (
+            sharableLinkMeta?.hasStripePaymentMethod &&
+            !isJustPaid && (
               <Button
                 intent={Intent.PRIMARY}
                 className={clsx(
@@ -190,7 +206,7 @@ export function PaymentPortal() {
                 loading={isStripeCheckoutLoading}
                 onClick={handlePayButtonClick}
               >
-                Pay {sharableLinkMeta?.totalFormatted}
+                Pay {sharableLinkMeta?.dueAmountFormatted}
               </Button>
             )}
         </Stack>
