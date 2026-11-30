@@ -34,6 +34,25 @@ export class StripeIntegrationController {
   }
 
   /**
+   * Connects the server's own Stripe account (direct mode, no OAuth).
+   */
+  @Post('/own_account')
+  @ApiOperation({
+    summary: 'Connect own Stripe account',
+    description:
+      'Links the Stripe account that owns the server secret key, so invoices can be paid online without Stripe Connect.',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Successfully connected the Stripe account',
+  })
+  public async connectOwnAccount() {
+    const integration = await this.stripePaymentApp.connectOwnAccount();
+
+    return { id: integration.id };
+  }
+
+  /**
    * Exchanges the given Stripe authorization code to Stripe user id and access token.
    */
   @Post('/callback')

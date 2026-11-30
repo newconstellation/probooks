@@ -18,6 +18,7 @@ import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { SubscriptionAccessService } from '@/modules/Subscription/access/SubscriptionAccess.service';
 import { CreateSaleInvoiceDto } from '../dtos/SaleInvoice.dto';
 import { BatchAllocationsBridge } from '@/modules/TransactionItemEntry/integrations/BatchAllocationsBridge';
+import { PaymentIntegration } from '@/modules/StripePayment/models/PaymentIntegration.model';
 
 @Injectable()
 export class CreateSaleInvoice {
@@ -50,6 +51,11 @@ export class CreateSaleInvoice {
 
     @Inject(Customer.name)
     private readonly customerModel: TenantModelProxy<typeof Customer>,
+
+    @Inject(PaymentIntegration.name)
+    private readonly paymentIntegrationModel: TenantModelProxy<
+      typeof PaymentIntegration
+    >,
   ) {}
 
   /**
@@ -97,6 +103,14 @@ export class CreateSaleInvoice {
       saleInvoiceDTO,
       // authorizedUser,
     );
+    // Invoices created without a payment options choice (e.g. job invoices,
+    // recurring invoices) get every connected online payment turned on.
+    if (saleInvoiceDTO.paymentMethods === undefined) {
+      const paymentMethods = await this.getDefaultPaymentMethods(trx);
+      if (paymentMethods.length > 0) {
+        Object.assign(saleInvoiceObj, { paymentMethods });
+      }
+    }
     // Validate sale invoice number uniquiness.
     if (saleInvoiceObj.invoiceNo) {
       await this.validators.validateInvoiceNumberUnique(
@@ -150,4 +164,20 @@ export class CreateSaleInvoice {
   ) => {
     return this.transformerDTO.transformDTOToModel(customer, saleInvoiceDTO);
   };
+
+  /**
+   * Retrieves the online payment services that are ready to take payments,
+   * as enabled invoice payment methods.
+   * @param {Knex.Transaction} trx
+   */
+  private async getDefaultPaymentMethods(trx?: Knex.Transaction) {
+    const integrations = await this.paymentIntegrationModel()
+      .query(trx)
+      .modify('fullEnabled');
+
+    return integrations.map((integration) => ({
+      paymentIntegrationId: integration.id,
+      enable: true,
+    }));
+  }
 }

@@ -14,6 +14,7 @@ import { CreatePaymentReceiveStripePayment } from './CreatePaymentReceivedStripe
 import { SaleInvoicesModule } from '../SaleInvoices/SaleInvoices.module';
 import { PaymentsReceivedModule } from '../PaymentReceived/PaymentsReceived.module';
 import { TenancyModule } from '../Tenancy/Tenancy.module';
+import { ConnectOwnStripeAccountService } from './ConnectOwnStripeAccount';
 
 @Module({
   imports: [
@@ -32,8 +33,13 @@ import { TenancyModule } from '../Tenancy/Tenancy.module';
     CreatePaymentReceiveStripePayment,
     SeedStripeAccountsOnOAuthGrantedSubscriber,
     StripeWebhooksSubscriber,
+    ConnectOwnStripeAccountService,
   ],
-  exports: [StripePaymentService, GetStripeAuthorizationLinkService],
+  exports: [
+    StripePaymentService,
+    GetStripeAuthorizationLinkService,
+    ConnectOwnStripeAccountService,
+  ],
   controllers: [StripeIntegrationController, StripePaymentWebhooksController],
 })
 export class StripePaymentModule {}

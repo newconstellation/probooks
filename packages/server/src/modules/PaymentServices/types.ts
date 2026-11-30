@@ -107,6 +107,7 @@ export interface GetPaymentMethodsPOJO {
     stripeAuthLink: string;
     stripeCurrencies: Array<string>;
     stripeRedirectUrl: string | null;
+    stripeMode: 'direct' | 'connect';
   };
 }
 
@@ -181,6 +182,14 @@ export class StripePaymentMethodsStateDto {
     nullable: true,
   })
   stripeRedirectUrl: string | null;
+
+  @ApiProperty({
+    description:
+      'How Stripe is linked: `direct` uses the server owner account, `connect` uses Stripe Connect OAuth.',
+    enum: ['direct', 'connect'],
+    example: 'direct',
+  })
+  stripeMode: 'direct' | 'connect';
 }
 
 export class GetPaymentMethodsStateDto {

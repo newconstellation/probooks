@@ -82,6 +82,7 @@ export class StripePaymentWebhooksController {
       // Handle the event based on its type
       switch (event.type) {
         case 'checkout.session.completed':
+        case 'checkout.session.async_payment_succeeded':
           // Triggers `onStripeCheckoutSessionCompleted` event.
           await this.eventEmitter.emitAsync(
             events.stripeWebhooks.onCheckoutSessionCompleted,

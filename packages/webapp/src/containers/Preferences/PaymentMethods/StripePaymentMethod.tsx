@@ -122,10 +122,9 @@ export function StripePaymentMethod() {
         className={Classes.TEXT_MUTED}
         style={{ fontSize: 13 }}
       >
-        Stripe is a secure online payment platform that lets you easily accept
-        both one-time and recurring payments. It simplifies managing
-        transactions and streamlines reconciliation. Setup is quick, helping you
-        get paid faster and more efficiently.
+        Add a Pay now button to your invoices. Clients pay by card, Apple Pay,
+        Google Pay or bank transfer (ACH), and the invoice is marked paid
+        automatically. You can still record checks and Zelle by hand.
       </PaymentDescription>
 
       <PaymentFooter>
@@ -138,7 +137,8 @@ export function StripePaymentMethod() {
 
           {!isStripeServerConfigured && (
             <Text style={{ color: '#CD4246' }}>
-              Stripe payment is not configured from the server.{' '}
+              Stripe keys are not set on the server yet. Add them in your
+              hosting settings, then redeploy.
             </Text>
           )}
         </Stack>
