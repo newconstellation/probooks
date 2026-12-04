@@ -20,6 +20,8 @@ import { AttachmentsOnSaleInvoiceCreated } from './events/AttachmentsOnSaleInvoi
 import { AttachmentsOnSaleReceipt } from './events/AttachmentsOnSaleReceipts';
 import { AttachmentsOnSaleEstimates } from './events/AttachmentsOnSaleEstimates';
 import { AttachmentsController } from './Attachments.controller';
+import { PublicFilesController } from './PublicFiles.controller';
+import { PublicFileUrl } from './PublicFileUrl';
 import { RegisterTenancyModel } from '../Tenancy/TenancyModels/Tenancy.module';
 import { DocumentModel } from './models/Document.model';
 import { DocumentLinkModel } from './models/DocumentLink.model';
@@ -37,12 +39,13 @@ const models = [
 
 @Module({
   imports: [S3Module, ...models],
-  exports: [...models, GetAttachmentPresignedUrl],
-  controllers: [AttachmentsController],
+  exports: [...models, GetAttachmentPresignedUrl, PublicFileUrl],
+  controllers: [AttachmentsController, PublicFilesController],
   providers: [
     DeleteAttachment,
     GetAttachment,
     GetAttachmentPresignedUrl,
+    PublicFileUrl,
     LinkAttachment,
     UnlinkAttachment,
     ValidateAttachments,

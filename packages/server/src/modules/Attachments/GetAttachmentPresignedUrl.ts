@@ -5,6 +5,7 @@ import { ConfigService } from '@nestjs/config';
 import { TenantModelProxy } from '../System/models/TenantBaseModel';
 import { DocumentModel } from './models/Document.model';
 import { S3_CLIENT } from '../S3/S3.module';
+import { PublicFileUrl } from './PublicFileUrl';
 
 @Injectable()
 export class GetAttachmentPresignedUrl {
@@ -16,6 +17,8 @@ export class GetAttachmentPresignedUrl {
 
     @Inject(S3_CLIENT)
     private readonly s3Client: S3Client,
+
+    private readonly publicFileUrl: PublicFileUrl,
   ) {}
 
   /**
@@ -28,6 +31,10 @@ export class GetAttachmentPresignedUrl {
       .query()
       .findOne({ key })
       .throwIfNotFound();
+    // Storage that browsers can't reach: hand out a link through the API.
+    if (this.publicFileUrl.isProxyEnabled) {
+      return this.publicFileUrl.getDownloadUrl(key, foundDocument?.originName);
+    }
     const config = this.configService.get('s3');
 
     let ResponseContentDisposition = 'attachment';

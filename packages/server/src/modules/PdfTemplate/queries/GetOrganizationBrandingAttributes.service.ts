@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { CommonOrganizationBrandingAttributes } from '../types';
 import { TenancyContext } from '../../Tenancy/TenancyContext.service';
-import { GetAttachmentPresignedUrl } from '@/modules/Attachments/GetAttachmentPresignedUrl';
+import { PublicFileUrl } from '@/modules/Attachments/PublicFileUrl';
 
 @Injectable()
 export class GetOrganizationBrandingAttributesService {
   constructor(
     private readonly tenancyContext: TenancyContext,
-    private readonly getPresignedUrlService: GetAttachmentPresignedUrl,
+    private readonly publicFileUrl: PublicFileUrl,
   ) {}
 
   /**
@@ -25,12 +25,8 @@ export class GetOrganizationBrandingAttributesService {
 
     let companyLogoUri: string | null = null;
     if (companyLogoKey) {
-      try {
-        companyLogoUri =
-          await this.getPresignedUrlService.getPresignedUrl(companyLogoKey);
-      } catch {
-        companyLogoUri = null;
-      }
+      // A permanent link, so the logo keeps showing in sent emails.
+      companyLogoUri = this.publicFileUrl.getLogoUrl(companyLogoKey);
     }
 
     return {
