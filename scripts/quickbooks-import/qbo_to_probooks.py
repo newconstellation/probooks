@@ -16,13 +16,19 @@ import screen maps every column on its own. Import them in the numbered order:
     3-clients.csv         QuickBooks customers
     4-vendors.csv
     5-items.csv           one service item used by the open invoices
-    6-journals.csv        every QuickBooks transaction as a published journal
-    7-open-invoices.csv   invoices still unpaid, so they can be collected
+    6-expenses.csv        simple QuickBooks expenses/checks (one bank line, one
+                          expense category) as real ProBooks expenses, so they
+                          can be tagged and recategorized later
+    7-journals.csv        every other QuickBooks transaction as a published journal
+    8-open-invoices.csv   invoices still unpaid, so they can be collected
+
+Pass --partners "Name One,Name Two" to add a capital (contributions) and a
+draws equity account for each partner of a partnership.
 
 How the open invoices stay correct: each history journal keeps its A/R lines,
 so A/R per client matches QuickBooks. Each open invoice is then re-created as
 a real invoice whose line goes to the "QuickBooks Conversion" income account,
-and 6-journals.csv carries a same-day journal (debit QuickBooks Conversion,
+and 7-journals.csv carries a same-day journal (debit QuickBooks Conversion,
 credit A/R) for the same amount. A/R and income therefore are not doubled, and
 the conversion account nets to zero on every date.
 
@@ -325,7 +331,24 @@ def open_invoices(txns, is_ar):
     return sorted(result, key=lambda x: (x["date"], x["num"])), credits, invoices
 
 
-def main(src, out):
+EXPENSE_TYPES = {"Expense", "Other Expense", "Cost of Goods Sold"}
+PAYMENT_TYPES = {"Bank", "Cash", "Credit Card", "Other Current Asset", "Non-Current Asset", "Fixed Asset"}
+
+
+def as_expense(t, lines, acct_type):
+    """A QuickBooks Expense/Check paid from one account to one expense category."""
+    if t["type"] not in ("Expense", "Check") or len(lines) != 2:
+        return None
+    pay = [l for l in lines if l["cr"] and not l["dr"]]
+    cat = [l for l in lines if l["dr"] and not l["cr"]]
+    if len(pay) != 1 or len(cat) != 1:
+        return None
+    if acct_type(pay[0]["acct"]) not in PAYMENT_TYPES or acct_type(cat[0]["acct"]) not in EXPENSE_TYPES:
+        return None
+    return pay[0], cat[0]
+
+
+def main(src, out, partners=()):
     os.makedirs(out, exist_ok=True)
     txns = read_journal(os.path.join(src, "Journal.xlsx"))
     types = account_sections(os.path.join(src, "Balance_sheet.xlsx"), os.path.join(src, "Profit_and_loss.xlsx"))
@@ -336,6 +359,11 @@ def main(src, out):
     is_ar = lambda a: a in ar_accounts or a.startswith("Accounts Receivable")
     is_ap = lambda a: a in ap_accounts or a.startswith("Accounts Payable")
 
+    for partner in partners:
+        for kind, desc in (("Capital", "Money the partner put into the business"),
+                           ("Draws", "Money the partner took out of the business")):
+            top.append({"Account name": f"{partner} - {kind}", "Type": "Equity",
+                        "Description": desc, "Parent Account": "", "Active": "TRUE"})
     top.append({"Account name": CONVERSION_ACCOUNT, "Type": "Income",
                 "Description": "Balances the open invoices brought over from QuickBooks. Nets to zero.",
                 "Parent Account": "", "Active": "TRUE"})
@@ -357,7 +385,8 @@ def main(src, out):
     both = client_names & vendor_names
 
     # ---- journals
-    jrows, problems, skipped = [], [], []
+    acct_type = lambda a: types.get(a) or types.get(a.split(":")[0])
+    jrows, erows, problems, skipped = [], [], [], []
     txns_sorted = sorted(enumerate(txns), key=lambda it: (it[1]["date"], it[0]))
     seq = 0
     for _, t in txns_sorted:
@@ -369,10 +398,22 @@ def main(src, out):
         if dr != cr:
             problems.append(f"Unbalanced {t['type']} {t['num']} on {t['date']}: {dr} vs {cr}")
             continue
-        seq += 1
         name = contact_name(t["name"])
         ref = " ".join(x for x in [t["type"], t["num"]] if x)
         desc = " - ".join(x for x in [ref, name] if x)
+        exp = as_expense(t, lines, acct_type)
+        if exp:
+            pay, cat = exp
+            erows.append({
+                "Payment Date": t["date"], "Reference No.": t["num"] or "",
+                "Payment Account": acct_names[pay["acct"]],
+                "Description": " - ".join(x for x in [name, cat["memo"] or pay["memo"]] if x)[:250],
+                "Expense Account": acct_names[cat["acct"]], "Amount": cat["dr"],
+                "Line Description": f"QuickBooks {ref}" + (f" - {name}" if name else ""),
+                "Publish": "TRUE",
+            })
+            continue
+        seq += 1
         for l in lines:
             contact = ""
             if is_ar(l["acct"]) or is_ap(l["acct"]):
@@ -426,20 +467,24 @@ def main(src, out):
     write("3-clients.csv", clients)
     write("4-vendors.csv", vendors)
     write("5-items.csv", items)
-    write("6-journals.csv", jrows)
-    write("7-open-invoices.csv", irows)
+    write("6-expenses.csv", erows)
+    write("7-journals.csv", jrows)
+    write("8-open-invoices.csv", irows)
 
     # ---- report: balances to check against after import
     bal = collections.defaultdict(float)
     for r in jrows:
         bal[r["Account"]] += float(r["Debit"]) - float(r["Credit"])
+    for r in erows:
+        bal[r["Expense Account"]] += r["Amount"]
+        bal[r["Payment Account"]] -= r["Amount"]
     for r in irows:  # the invoices post Dr A/R, Cr conversion
         bal[ar_name] += r["Rate"]
         bal[CONVERSION_ACCOUNT] -= r["Rate"]
     years = sorted({t["date"][:4] for t in txns})
     with open(os.path.join(out, "import-report.md"), "w", encoding="utf-8") as f:
         f.write("# QuickBooks import report\n\n")
-        f.write(f"- Transactions: {len(txns)} ({years[0]} to {years[-1]}), {seq} journals, {len(jrows)} journal lines\n")
+        f.write(f"- Transactions: {len(txns)} ({years[0]} to {years[-1]}), {len(erows)} expenses, {seq} journals, {len(jrows)} journal lines\n")
         f.write(f"- Types: {dict(collections.Counter(t['type'] for t in txns))}\n")
         f.write(f"- Accounts to create: {len(top)} top-level, {len(sub)} sub-accounts\n")
         f.write(f"- Clients: {len(clients)}, vendors: {len(vendors)}\n")
@@ -467,6 +512,10 @@ def main(src, out):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        raise SystemExit(__doc__)
-    main(sys.argv[1], sys.argv[2])
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("src")
+    ap.add_argument("out")
+    ap.add_argument("--partners", default="", help="comma-separated partner names")
+    a = ap.parse_args()
+    main(a.src, a.out, [p.strip() for p in a.partners.split(",") if p.strip()])
