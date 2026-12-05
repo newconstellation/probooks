@@ -4,7 +4,7 @@ import { GetPdfTemplateTransformer } from './GetPdfTemplate.transformer';
 import { PdfTemplateModel } from '../models/PdfTemplate';
 import { TransformerInjectable } from '../../Transformer/TransformerInjectable.service';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
-import { GetAttachmentPresignedUrl } from '@/modules/Attachments/GetAttachmentPresignedUrl';
+import { PublicFileUrl } from '@/modules/Attachments/PublicFileUrl';
 
 @Injectable()
 export class GetPdfTemplateService {
@@ -14,7 +14,7 @@ export class GetPdfTemplateService {
       typeof PdfTemplateModel
     >,
     private readonly transformer: TransformerInjectable,
-    private readonly getPresignedUrlService: GetAttachmentPresignedUrl,
+    private readonly publicFileUrl: PublicFileUrl,
   ) {}
 
   /**
@@ -35,12 +35,8 @@ export class GetPdfTemplateService {
     let companyLogoUri: string | null = null;
 
     if (companyLogoKey) {
-      try {
-        companyLogoUri =
-          await this.getPresignedUrlService.getPresignedUrl(companyLogoKey);
-      } catch {
-        companyLogoUri = null;
-      }
+      // A permanent link, so the logo keeps showing in sent emails.
+      companyLogoUri = this.publicFileUrl.getLogoUrl(companyLogoKey);
     }
     return this.transformer.transform(
       { ...template, companyLogoUri },

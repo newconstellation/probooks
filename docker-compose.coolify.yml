@@ -68,6 +68,9 @@ services:
       - GOTENBERG_URL=http://gotenberg:3000
       - GOTENBERG_DOCS_URL=http://server:3000/public/
       - CLICKHOUSE_ENABLED=false
+      # Garage is only reachable inside this network, so receipts, attachments
+      # and logos are served to browsers and emails through the API.
+      - S3_PROXY_FILES=true
       - SIGNUP_DISABLED=${SIGNUP_DISABLED:-false}
       - SIGNUP_ALLOWED_EMAILS=${SIGNUP_ALLOWED_EMAILS:-}
       - SIGNUP_EMAIL_CONFIRMATION=false

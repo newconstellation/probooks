@@ -8,6 +8,7 @@ import {
   Text,
 } from '@react-email/components';
 import { EmailTemplateLayout } from './EmailTemplateLayout';
+import { EmailTemplate } from './EmailTemplate';
 import { CSSProperties } from 'react';
 
 export interface PaymentReceivedEmailTemplateProps {
@@ -69,14 +70,7 @@ export const PaymentReceivedEmailTemplate: React.FC<
       <EmailTemplateLayout preview={preview}>
         <Container style={containerStyle}>
           {companyLogoUri && (
-            <Section style={logoSectionStyle}>
-              <div
-                style={{
-                  ...companyLogoStyle,
-                  backgroundImage: `url("${companyLogoUri}")`,
-                }}
-              ></div>
-            </Section>
+            <EmailTemplate.CompanyLogo src={companyLogoUri} />
           )}
           <Section style={headerInfoStyle}>
             <Row>
@@ -184,22 +178,6 @@ const paymentMessageStyle: CSSProperties = {
   lineHeight: '20px',
 };
 
-const logoSectionStyle = {
-  marginBottom: '15px',
-};
-
-const companyLogoStyle = {
-  height: 90,
-  width: 90,
-  borderRadius: '3px',
-  marginLeft: 'auto',
-  marginRight: 'auto',
-  textIndent: '-999999px',
-  overflow: 'hidden',
-  backgroundRepeat: 'no-repeat',
-  backgroundPosition: 'center center',
-  backgroundSize: 'contain',
-};
 
 const totalLineRowStyle: CSSProperties = {
   borderBottom: '1px solid #000',

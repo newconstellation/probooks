@@ -1,4 +1,4 @@
-import { Container, Section } from '@react-email/components';
+import { Container, Img, Section } from '@react-email/components';
 import { CSSProperties } from 'react';
 
 interface EmailTemplateProps {
@@ -11,12 +11,8 @@ export function EmailTemplate({ children }: EmailTemplateProps) {
 EmailTemplate.CompanyLogo = ({ src }: { src: string }) => {
   return (
     <Section style={logoSectionStyle}>
-      <div
-        style={{
-          ...companyLogoStyle,
-          backgroundImage: `url("${src}")`,
-        }}
-      ></div>
+      {/* A real image, not a CSS background: Gmail and Outlook drop those. */}
+      <Img src={src} alt="" height={100} style={companyLogoStyle} />
     </Section>
   );
 };
@@ -29,17 +25,13 @@ const containerStyle: CSSProperties = {
   color: '#000',
 };
 
-const companyLogoStyle = {
-  height: 90,
-  width: 90,
-  borderRadius: '3px',
+const companyLogoStyle: CSSProperties = {
+  display: 'block',
+  height: 100,
+  width: 'auto',
+  maxWidth: '100%',
   marginLeft: 'auto',
   marginRight: 'auto',
-  textIndent: '-999999px',
-  overflow: 'hidden',
-  backgroundRepeat: 'no-repeat',
-  backgroundPosition: 'center center',
-  backgroundSize: 'contain',
 };
 
 const logoSectionStyle = {
