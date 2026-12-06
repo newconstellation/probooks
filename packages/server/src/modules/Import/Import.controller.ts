@@ -10,6 +10,7 @@ import {
   UseInterceptors,
   UploadedFile,
   HttpCode,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -23,6 +24,10 @@ import { uploadImportFileMulterOptions } from './ImportMulter.utils';
 import { parseJsonSafe } from '@/utils/parse-json';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 import { ImportFileUploadResponseDto } from './ImportFileUploadResponse.dto';
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 
 @Controller('import')
 @ApiTags('Import')
@@ -33,6 +38,8 @@ export class ImportController {
   /**
    * Imports xlsx/csv to the given resource type.
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post('/file')
   @HttpCode(200)
   @ApiOperation({ summary: 'Upload import file' })
@@ -67,6 +74,8 @@ export class ImportController {
   /**
    * Maps the columns of the imported file.
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post('/:import_id/mapping')
   @HttpCode(200)
   @ApiOperation({ summary: 'Map import columns' })
@@ -93,6 +102,8 @@ export class ImportController {
   /**
    * Importing the imported file to the application storage.
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post('/:import_id/import')
   @ApiOperation({ summary: 'Process import' })
   @ApiResponse({ status: 200, description: 'Import processed successfully' })

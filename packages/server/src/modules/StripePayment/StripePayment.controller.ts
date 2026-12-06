@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { StripePaymentApplication } from './StripePaymentApplication';
 import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { GetStripeConnectLinkResponseDto } from './dtos/GetStripeConnectLinkResponse.dto';
@@ -9,6 +9,10 @@ import { CreateStripeAccountResponseDto } from './dtos/CreateStripeAccountRespon
 import { CreateStripeAccountSessionBodyDto } from './dtos/CreateStripeAccountSessionBody.dto';
 import { CreateStripeAccountSessionResponseDto } from './dtos/CreateStripeAccountSessionResponse.dto';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('/stripe')
 @ApiTags('stripe')
 export class StripeIntegrationController {
@@ -36,6 +40,8 @@ export class StripeIntegrationController {
   /**
    * Connects the server's own Stripe account (direct mode, no OAuth).
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post('/own_account')
   @ApiOperation({
     summary: 'Connect own Stripe account',
@@ -55,6 +61,8 @@ export class StripeIntegrationController {
   /**
    * Exchanges the given Stripe authorization code to Stripe user id and access token.
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post('/callback')
   @ApiOperation({
     summary: 'Exchange Stripe OAuth code',
@@ -75,6 +83,8 @@ export class StripeIntegrationController {
   /**
    * Creates a new Stripe account.
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post('/account')
   @ApiOperation({
     summary: 'Create Stripe account',
@@ -93,6 +103,8 @@ export class StripeIntegrationController {
   /**
    * Creates a Stripe account session for the Connect embedded component.
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post('/account_session')
   @ApiOperation({
     summary: 'Create Stripe account session',
@@ -117,6 +129,8 @@ export class StripeIntegrationController {
   /**
    * Creates a new Stripe account link for onboarding.
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post('/account_link')
   @ApiOperation({
     summary: 'Create Stripe account link',

@@ -8,6 +8,7 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { ItemCategoryApplication } from './ItemCategory.application';
 import { GetItemCategoriesResponse } from './ItemCategory.interfaces';
@@ -30,6 +31,10 @@ import {
 } from './dtos/BulkDeleteItemCategories.dto';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('item-categories')
 @ApiTags('Item Categories')
 @ApiExtraModels(ItemCategoryResponseDto)
@@ -40,6 +45,8 @@ export class ItemCategoryController {
     private readonly itemCategoryApplication: ItemCategoryApplication,
   ) {}
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Edit', AbilitySubject.Item)
   @Post()
   @ApiOperation({ summary: 'Create a new item category.' })
   async createItemCategory(@Body() itemCategoryDTO: CreateItemCategoryDto) {
@@ -62,6 +69,8 @@ export class ItemCategoryController {
     return this.itemCategoryApplication.getItemCategories(filterDTO);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Edit', AbilitySubject.Item)
   @Put(':id')
   @ApiOperation({ summary: 'Edit the given item category.' })
   async editItemCategory(
@@ -82,6 +91,8 @@ export class ItemCategoryController {
     return this.itemCategoryApplication.getItemCategory(id);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Edit', AbilitySubject.Item)
   @Post('validate-bulk-delete')
   @HttpCode(200)
   @ApiOperation({
@@ -104,6 +115,8 @@ export class ItemCategoryController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Edit', AbilitySubject.Item)
   @Post('bulk-delete')
   @HttpCode(200)
   @ApiOperation({ summary: 'Deletes multiple item categories in bulk.' })
@@ -120,6 +133,8 @@ export class ItemCategoryController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Edit', AbilitySubject.Item)
   @Delete(':id')
   @ApiOperation({ summary: 'Delete the given item category.' })
   async deleteItemCategory(@Param('id') id: number) {
