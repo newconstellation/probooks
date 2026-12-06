@@ -364,6 +364,11 @@ def main(src, out, partners=()):
                            ("Draws", "Money the partner took out of the business")):
             top.append({"Account name": f"{partner} - {kind}", "Type": "Equity",
                         "Description": desc, "Parent Account": "", "Active": "TRUE"})
+    for name, typ, desc in (("Travel", "Expense", "Uber, Lyft, taxi, flights and other job travel"),
+                            ("Sale of used equipment", "Other Income", "Money from selling old gear (Reverb etc.)")):
+        if name not in {r["Account name"] for r in top} and name not in acct_names.values():
+            top.append({"Account name": name, "Type": typ, "Description": desc,
+                        "Parent Account": "", "Active": "TRUE"})
     top.append({"Account name": CONVERSION_ACCOUNT, "Type": "Income",
                 "Description": "Balances the open invoices brought over from QuickBooks. Nets to zero.",
                 "Parent Account": "", "Active": "TRUE"})
