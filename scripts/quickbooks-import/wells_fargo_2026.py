@@ -13,7 +13,7 @@ import csv, json, os, re, sys, glob, collections
 from datetime import date, datetime as D
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from qbo_to_probooks import read_journal  # noqa: E402
+from qbo_to_probooks import read_journal, apply_fixups  # noqa: E402
 
 AMT = re.compile(r'(?<!\S)-?[\d,]+\.\d{2}(?!\S)')
 
@@ -124,7 +124,7 @@ def payee_from(desc):
     return m[1].strip() if m else desc[:40]
 
 
-def main(stmt_dir, journal, bank_acct, out):
+def main(stmt_dir, journal, bank_acct, out, fixups=None):
     bank, first = [], None
     for p in sorted(glob.glob(os.path.join(stmt_dir, '*.txt'))):
         year = 2000 + int(re.search(r'_(\d\d)\.txt$', p)[1])
@@ -134,15 +134,19 @@ def main(stmt_dir, journal, bank_acct, out):
     bank.sort(key=lambda t: t['date'])
     start = bank[0]['date']
     qb, qb_open = [], 0.0
-    for x in read_journal(journal):
+    import json as _j
+    moves = {(f["date"], f["type"], f.get("name", ""), f["amount"]): f["to"]
+             for f in (_j.load(open(fixups)) if fixups else []) if f["action"] == "bank_match"}
+    for x in apply_fixups(read_journal(journal), fixups):
         for l in x['lines']:
             if l['acct'] != bank_acct:
                 continue
             amt = round(l['dr'] - l['cr'], 2)
+            when = moves.get((x['date'], x['type'], x['name'] or '', abs(amt)), x['date'])
             if x['date'] < start:
                 qb_open += amt
             else:
-                qb.append(dict(date=x['date'], amt=amt, type=x['type'], name=x['name']))
+                qb.append(dict(date=when, amt=amt, type=x['type'], name=x['name']))
     used, qb_only = set(), []
     for q in qb:
         best = None
@@ -179,6 +183,6 @@ def main(stmt_dir, journal, bank_acct, out):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 5:
-        raise SystemExit(__doc__)
+    if len(sys.argv) not in (5, 6):
+        raise SystemExit(__doc__ + '\n  optional 5th argument: fixups JSON')
     main(*sys.argv[1:])

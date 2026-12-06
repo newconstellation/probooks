@@ -308,6 +308,48 @@ def read_journal(path):
     return txns
 
 
+def apply_fixups(txns, path):
+    """Corrections found by comparing QuickBooks with the bank statements.
+
+    Each fixup names a QuickBooks transaction by date (YYYY-MM-DD), type, name
+    and amount, plus one action:
+      {"action": "drop"}                       remove a duplicate entry
+      {"action": "redate", "to": "YYYY-MM-DD"} move it to the day the bank shows
+      {"action": "bank_match", "to": "YYYY-MM-DD"}  the bank shows it on another
+                                               day (bank comparison only)
+      {"action": "income_to_ar"}               a deposit booked straight to income
+                                               that really paid an invoice: its
+                                               income lines go to A/R instead
+    """
+    if not path:
+        return txns
+    import json
+    fixups = json.load(open(path))
+    out = list(txns)
+    for f in fixups:
+        if f["action"] == "bank_match":  # used only by the bank comparison
+            continue
+        hits = [t for t in out if t["date"] == f["date"] and t["type"] == f["type"]
+                and (t["name"] or "") == f.get("name", "")
+                and any(abs(max(l["dr"], l["cr"]) - f["amount"]) < .005 for l in t["lines"])]
+        if len(hits) != 1:
+            raise SystemExit(f"Fixup matches {len(hits)} transactions: {f}")
+        t = hits[0]
+        if f["action"] == "drop":
+            out.remove(t)
+        elif f["action"] == "redate":
+            t["date"] = f["to"]
+        elif f["action"] == "income_to_ar":
+            for l in t["lines"]:
+                if l["cr"] and not l["dr"]:
+                    l["acct"] = "Accounts Receivable (A/R)"
+            t["type"] = "Payment"
+        if f.get("set_name"):
+            t["name"] = f["set_name"]
+        t.setdefault("fixed", f.get("why", f["action"]))
+    return out
+
+
 def open_invoices(txns, is_ar):
     invoices = collections.defaultdict(list)
     credits = collections.defaultdict(float)
@@ -348,9 +390,9 @@ def as_expense(t, lines, acct_type):
     return pay[0], cat[0]
 
 
-def main(src, out, partners=()):
+def main(src, out, partners=(), fixups=None):
     os.makedirs(out, exist_ok=True)
-    txns = read_journal(os.path.join(src, "Journal.xlsx"))
+    txns = apply_fixups(read_journal(os.path.join(src, "Journal.xlsx")), fixups)
     types = account_sections(os.path.join(src, "Balance_sheet.xlsx"), os.path.join(src, "Profit_and_loss.xlsx"))
     journal_accounts = {l["acct"] for t in txns for l in t["lines"]}
     top, sub, acct_names = build_accounts(journal_accounts, types)
@@ -522,5 +564,6 @@ if __name__ == "__main__":
     ap.add_argument("src")
     ap.add_argument("out")
     ap.add_argument("--partners", default="", help="comma-separated partner names")
+    ap.add_argument("--fixups", help="JSON file of corrections (see apply_fixups)")
     a = ap.parse_args()
-    main(a.src, a.out, [p.strip() for p in a.partners.split(",") if p.strip()])
+    main(a.src, a.out, [p.strip() for p in a.partners.split(",") if p.strip()], a.fixups)

@@ -1,0 +1,62 @@
+[
+ {
+  "date": "2024-03-20",
+  "type": "Deposit",
+  "name": "Streamline Technical Group",
+  "amount": 11772.5,
+  "action": "income_to_ar",
+  "why": "Gusto deposit paid invoice 23-1036; QuickBooks booked it to income and later added a second payment"
+ },
+ {
+  "date": "2024-11-07",
+  "type": "Payment",
+  "name": "Streamline Technical Group",
+  "amount": 11772.5,
+  "action": "drop",
+  "why": "Duplicate of the 2024-03-20 deposit; no matching bank deposit"
+ },
+ {
+  "date": "2025-02-25",
+  "type": "Deposit",
+  "name": "",
+  "amount": 8250.0,
+  "action": "income_to_ar",
+  "set_name": "Nate Selvidio",
+  "why": "Impulse Creative (Nate Selvidio) bill pay paid invoice 23-1042"
+ },
+ {
+  "date": "2025-02-27",
+  "type": "Payment",
+  "name": "Nate Selvidio",
+  "amount": 8250.0,
+  "action": "drop",
+  "why": "Duplicate of the 2025-02-25 deposit; no matching bank deposit"
+ },
+ {
+  "date": "2024-11-07",
+  "type": "Payment",
+  "name": "Spotted Dog Live",
+  "amount": 2500.0,
+  "action": "redate",
+  "to": "2024-07-09",
+  "why": "Bank shows the Zelle on 2024-07-09"
+ },
+ {
+  "date": "2024-11-07",
+  "type": "Payment",
+  "name": "Spotted Dog Live",
+  "amount": 2967.52,
+  "action": "redate",
+  "to": "2024-10-21",
+  "why": "Bank shows the Zelle on 2024-10-21"
+ },
+ {
+  "date": "2026-02-26",
+  "type": "Invoice",
+  "name": "Dalanda",
+  "amount": 1600.0,
+  "action": "bank_match",
+  "to": "2026-03-23",
+  "why": "Deposit on invoice 26-1004 arrived 2026-03-23 as a transfer from Jarrett (memo Dlanda Mixing)"
+ }
+]
