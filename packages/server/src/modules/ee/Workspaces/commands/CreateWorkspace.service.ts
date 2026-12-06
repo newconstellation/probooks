@@ -16,6 +16,8 @@ import { events } from '@/common/events/events';
 import { CreateWorkspaceDto } from '../dtos/CreateWorkspace.dto';
 import { CreateWorkspaceResponseDto } from '../dtos/WorkspaceResponse.dto';
 import { IWorkspaceCreatedEventPayload } from '../Workspaces.types';
+import { WorkspacesError } from '../Workspaces.constants';
+import { ServiceError } from '@/modules/Items/ServiceError';
 
 @Injectable()
 export class CreateWorkspaceService {
@@ -41,6 +43,15 @@ export class CreateWorkspaceService {
     userId: number,
     dto: CreateWorkspaceDto,
   ): Promise<CreateWorkspaceResponseDto> {
+    // Only people who own a company can start a new one. Invited members
+    // (limited logins) stay inside the companies they were invited to.
+    const ownedMembership = await this.userTenantModel
+      .query()
+      .findOne({ userId, role: 'owner' });
+
+    if (!ownedMembership) {
+      throw new ServiceError(WorkspacesError.NOT_WORKSPACE_OWNER);
+    }
     const transformedDto = transformBuildDto(dto);
 
     // Wrap tenant creation, user linking, and metadata save in a transaction.

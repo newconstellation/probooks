@@ -1,3 +1,4 @@
+import { getCompanyLogoUri } from '@/modules/Transformer/companyLogoUri';
 import { ItemEntryTransformer } from '@/modules/TransactionItemEntry/ItemEntry.transformer';
 import { SaleEstimateTransfromer } from './SaleEstimate.transformer';
 
@@ -62,7 +63,7 @@ export class GetSaleEstimateMailStateTransformer extends SaleEstimateTransfromer
    * @returns {string | null}
    */
   protected companyLogoUri = (invoice) => {
-    return invoice.pdfTemplate?.companyLogoUri || null;
+    return getCompanyLogoUri(invoice.pdfTemplate, this.context);
   };
 
   /**

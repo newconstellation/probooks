@@ -5,6 +5,7 @@ import {
   Param,
   Patch,
   ParseIntPipe,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -23,6 +24,10 @@ import { GetContactService } from './queries/GetContact.service';
 import { ActivateContactService } from './commands/ActivateContact.service';
 import { InactivateContactService } from './commands/InactivateContact.service';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('contacts')
 @ApiTags('Contacts')
 @ApiExtraModels(ContactAutoCompleteItemDto, ContactResponseDto)
@@ -64,6 +69,8 @@ export class ContactsController {
     return this.getContactService.getContact(contactId);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Edit', AbilitySubject.Customer)
   @Patch(':id/activate')
   @ApiOperation({ summary: 'Activate a contact' })
   @ApiParam({ name: 'id', type: 'number', description: 'Contact ID' })
@@ -72,6 +79,8 @@ export class ContactsController {
     return { id: contactId, activated: true };
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Edit', AbilitySubject.Customer)
   @Patch(':id/inactivate')
   @ApiOperation({ summary: 'Inactivate a contact' })
   @ApiParam({ name: 'id', type: 'number', description: 'Contact ID' })

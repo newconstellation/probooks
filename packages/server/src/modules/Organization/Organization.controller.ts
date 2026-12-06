@@ -15,8 +15,10 @@ import {
   Body,
   HttpCode,
   Param,
+  UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { OrganizationUpdateGuard } from './OrganizationUpdate.guard';
 import { BuildOrganizationService } from './commands/BuildOrganization.service';
 import {
   BuildOrganizationDto,
@@ -138,6 +140,7 @@ export class OrganizationController {
     return { abilities };
   }
 
+  @UseGuards(OrganizationUpdateGuard)
   @Put()
   @HttpCode(200)
   @ApiOperation({ summary: 'Update organization information' })

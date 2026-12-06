@@ -15,6 +15,7 @@ import {
   FormattedMessage as T,
   DrawerBody,
   DrawerActionsBar,
+  SegmentedControl,
 } from '@/components';
 import { getAllCurrenciesOptions } from '@/constants/currencies';
 import { getFiscalYear } from '@/constants/fiscalYearOptions';
@@ -36,7 +37,22 @@ const FFormGroupField = FFormGroup as FFormGroupWithFastField;
 
 const countries = getAllCountries();
 
-const defaultValues: SetupOrganizationFormValues = {
+/** ProBooks: a "Personal" company starts with a household chart of accounts. */
+const PERSONAL_INDUSTRY = 'Personal';
+
+type CompanyKind = 'business' | 'personal';
+
+const companyKindItems: { label: string; value: CompanyKind }[] = [
+  { label: 'Business', value: 'business' },
+  { label: 'Personal (home finances)', value: 'personal' },
+];
+
+type CreateWorkspaceFormValues = SetupOrganizationFormValues & {
+  industry?: string;
+};
+
+const defaultValues: CreateWorkspaceFormValues = {
+  industry: '',
   name: '',
   location: '',
   baseCurrency: '',
@@ -70,11 +86,14 @@ export default function CreateWorkspaceForm({
   const validationSchema = getSetupOrganizationValidation();
 
   const handleSubmit = async (
-    values: SetupOrganizationFormValues,
-    { setSubmitting, setErrors }: FormikHelpers<SetupOrganizationFormValues>,
+    values: CreateWorkspaceFormValues,
+    { setSubmitting, setErrors }: FormikHelpers<CreateWorkspaceFormValues>,
   ) => {
+    const { industry, ...rest } = values;
     try {
-      const result = await createWorkspaceMutate(values);
+      const result = await createWorkspaceMutate(
+        industry ? { ...rest, industry } : rest,
+      );
       setSubmitting(false);
       onSubmitting({
         organizationId: result.organizationId,
@@ -99,7 +118,7 @@ export default function CreateWorkspaceForm({
   };
 
   return (
-    <Formik<SetupOrganizationFormValues>
+    <Formik<CreateWorkspaceFormValues>
       validationSchema={validationSchema}
       initialValues={{ ...defaultValues }}
       onSubmit={handleSubmit}
@@ -109,10 +128,45 @@ export default function CreateWorkspaceForm({
           <x.div flex={1} pt={'22px'} overflow={'auto'}>
             <x.div maxWidth={'600px'} w="100%" mx="auto">
               <Form>
+                {/* ---------- Business or personal ----------  */}
+                <FFormGroup
+                  name={'industry'}
+                  label={'What is this company for?'}
+                  helperText={
+                    formikProps.values.industry === PERSONAL_INDUSTRY
+                      ? 'Starts with household accounts: checking, savings, credit card, mortgage, car loan, groceries, utilities and more.'
+                      : 'Starts with the standard business accounts.'
+                  }
+                >
+                  <SegmentedControl<CompanyKind>
+                    small={false}
+                    items={companyKindItems}
+                    value={
+                      formikProps.values.industry === PERSONAL_INDUSTRY
+                        ? 'personal'
+                        : 'business'
+                    }
+                    onChange={(kind) => {
+                      const isPersonal = kind === 'personal';
+                      formikProps.setFieldValue(
+                        'industry',
+                        isPersonal ? PERSONAL_INDUSTRY : '',
+                      );
+                      if (isPersonal && !formikProps.values.name) {
+                        formikProps.setFieldValue('name', 'Personal');
+                      }
+                    }}
+                  />
+                </FFormGroup>
+
                 {/* ---------- Organization name ----------  */}
                 <FFormGroupField
                   name={'name'}
-                  label={intl.get('legal_organization_name')}
+                  label={
+                    formikProps.values.industry === PERSONAL_INDUSTRY
+                      ? 'Name'
+                      : intl.get('legal_organization_name')
+                  }
                   fastField
                 >
                   <FInputGroup name={'name'} large fastField />

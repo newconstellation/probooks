@@ -7,4 +7,7 @@ export default registerAs('s3', () => ({
   endpoint: process.env.S3_ENDPOINT,
   bucket: process.env.S3_BUCKET,
   forcePathStyle: process.env.S3_FORCE_PATH_STYLE === 'true',
+  // Serve attachment downloads through the API instead of presigned storage
+  // links. Needed when the storage isn't reachable from browsers.
+  proxyFiles: process.env.S3_PROXY_FILES === 'true',
 }));

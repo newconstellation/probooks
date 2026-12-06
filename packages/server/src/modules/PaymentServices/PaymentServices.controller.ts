@@ -6,6 +6,7 @@ import {
   Param,
   Body,
   HttpCode,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -25,6 +26,10 @@ import {
   PaymentMethodMutationResponseDto,
 } from './types';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @ApiTags('Payment Services')
 @ApiExtraModels(GetPaymentMethodsStateDto)
 @ApiExtraModels(PaymentMethodMutationResponseDto)
@@ -79,6 +84,8 @@ export class PaymentServicesController {
     return this.paymentServicesApp.getPaymentService(paymentServiceId);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post('/:paymentMethodId')
   @HttpCode(200)
   @ApiOperation({ summary: 'Updates the given payment method.' })
@@ -110,6 +117,8 @@ export class PaymentServicesController {
     };
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Delete('/:paymentMethodId')
   @HttpCode(200)
   @ApiOperation({ summary: 'Deletes the given payment method.' })

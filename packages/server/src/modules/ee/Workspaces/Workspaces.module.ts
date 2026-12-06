@@ -23,6 +23,7 @@ import { GetBuildOrganizationBuildJob } from '@/modules/Organization/commands/Ge
 import { TenantRepository } from '@/modules/System/repositories/Tenant.repository';
 import { SocketModule } from '@/modules/Socket/Socket.module';
 import { S3Module } from '@/modules/S3/S3.module';
+import { PublicFileUrl } from '@/modules/Attachments/PublicFileUrl';
 import { WorkspaceDeletedSubscriber } from './subscribers/WorkspaceDeleted.subscriber';
 import { WorkspacesFinancialsService } from './queries/WorkspacesFinancials.service';
 import { AnalyticsCoreModule } from '@/modules/Analytics/AnalyticsCore.module';
@@ -51,6 +52,7 @@ import { AnalyticsCoreModule } from '@/modules/Analytics/AnalyticsCore.module';
     InactivateWorkspaceService,
     SetDefaultWorkspaceService,
     GetWorkspacesService,
+    PublicFileUrl,
     GetWorkspaceBuildJobService,
     WorkspacesFinancialsService,
     CreateUserTenantOnSignupSubscriber,

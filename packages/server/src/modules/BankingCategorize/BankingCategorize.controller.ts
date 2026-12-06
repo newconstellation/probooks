@@ -1,4 +1,12 @@
-import { Body, Controller, Delete, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import { castArray, omit } from 'lodash';
 import { BankingCategorizeApplication } from './BankingCategorize.application';
 import { CategorizeBankTransactionRouteDto } from './dtos/CategorizeBankTransaction.dto';
@@ -12,6 +20,10 @@ import {
 } from '@nestjs/swagger';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('banking/categorize')
 @ApiTags('Banking Categorization')
 @ApiCommonHeaders()
@@ -20,6 +32,8 @@ export class BankingCategorizeController {
     private readonly bankingCategorizeApplication: BankingCategorizeApplication,
   ) {}
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Post()
   @ApiOperation({ summary: 'Categorize bank transactions.' })
   @ApiBody({ type: CategorizeBankTransactionRouteDto })
@@ -36,6 +50,8 @@ export class BankingCategorizeController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Delete('/bulk')
   @ApiOperation({ summary: 'Uncategorize bank transactions in bulk.' })
   @ApiQuery({
@@ -57,6 +73,8 @@ export class BankingCategorizeController {
     return this.bankingCategorizeApplication.uncategorizeTransactionsBulk(ids);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Delete('/:id')
   @ApiOperation({ summary: 'Uncategorize a bank transaction.' })
   @ApiParam({

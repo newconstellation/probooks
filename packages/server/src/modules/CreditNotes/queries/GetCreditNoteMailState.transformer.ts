@@ -1,3 +1,4 @@
+import { getCompanyLogoUri } from '@/modules/Transformer/companyLogoUri';
 import { ItemEntryTransformer } from '@/modules/TransactionItemEntry/ItemEntry.transformer';
 import { CreditNoteTransformer } from './CreditNoteTransformer';
 
@@ -61,7 +62,7 @@ export class GetCreditNoteMailStateTransformer extends CreditNoteTransformer {
    * @returns {string | null}
    */
   protected companyLogoUri = (creditNote) => {
-    return creditNote.pdfTemplate?.companyLogoUri || null;
+    return getCompanyLogoUri(creditNote.pdfTemplate, this.context);
   };
 
   /**

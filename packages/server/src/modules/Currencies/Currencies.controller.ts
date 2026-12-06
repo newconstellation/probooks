@@ -6,6 +6,7 @@ import {
   Get,
   Body,
   Param,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -25,6 +26,10 @@ import { EditCurrencyDto } from './dtos/EditCurrency.dto';
 import { CurrencyResponseDto } from './dtos/CurrencyResponse.dto';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @ApiTags('Currencies')
 @Controller('/currencies')
 @ApiExtraModels(CurrencyResponseDto)
@@ -32,6 +37,8 @@ import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 export class CurrenciesController {
   constructor(private readonly currenciesApp: CurrenciesApplication) {}
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post()
   @ApiOperation({ summary: 'Create a new currency' })
   @ApiBody({ type: CreateCurrencyDto })
@@ -46,6 +53,8 @@ export class CurrenciesController {
     return this.currenciesApp.createCurrency(dto);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Put(':id')
   @ApiOperation({ summary: 'Edit an existing currency' })
   @ApiParam({ name: 'id', type: Number, description: 'Currency ID' })
@@ -62,6 +71,8 @@ export class CurrenciesController {
     return this.currenciesApp.editCurrency(id, dto);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Delete(':code')
   @ApiOperation({ summary: 'Delete a currency by code' })
   @ApiParam({ name: 'code', type: String, description: 'Currency code' })

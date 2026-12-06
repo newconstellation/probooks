@@ -6,6 +6,7 @@ import {
   Param,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -26,6 +27,10 @@ import { NumberFormatQueryDto } from '../dtos/NumberFormatQuery.dto';
 import { PaginatedResponseDto } from '@/common/dtos/PaginatedResults.dto';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('banking/transactions')
 @ApiTags('Banking Transactions')
 @ApiExtraModels(
@@ -88,6 +93,8 @@ export class BankingTransactionsController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Post()
   @ApiOperation({ summary: 'Create a new bank transaction' })
   @ApiResponse({
@@ -105,6 +112,8 @@ export class BankingTransactionsController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a bank transaction' })
   @ApiResponse({

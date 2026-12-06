@@ -1,3 +1,4 @@
+import { getCompanyLogoUri } from '@/modules/Transformer/companyLogoUri';
 import { DiscountType } from '@/common/types/Discount';
 import { ItemEntryTransformer } from '@/modules/TransactionItemEntry/ItemEntry.transformer';
 import { Transformer } from '@/modules/Transformer/Transformer';
@@ -65,7 +66,7 @@ export class GetSaleReceiptMailStateTransformer extends Transformer {
    * @returns {string | null}
    */
   protected companyLogoUri = (receipt) => {
-    return receipt.pdfTemplate?.companyLogoUri;
+    return getCompanyLogoUri(receipt.pdfTemplate, this.context);
   };
 
   /**
