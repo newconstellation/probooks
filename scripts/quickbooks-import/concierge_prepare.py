@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Concierge of Sound: fix known QuickBooks double-entries, then compare with Chase."""
-import csv, re, sys, datetime as dt, collections, openpyxl, os, subprocess
+"""Concierge of Sound: fix known QuickBooks double-entries, then compare with Chase.
+
 Usage: concierge_prepare.py <unzipped QBO export> <Chase activity CSV> <work folder> <output folder> <path to qbo_to_probooks.py>
+"""
+import csv, re, sys, datetime as dt, collections, openpyxl, os, subprocess
 
 SRC, CHASE, WORK, OUT, CONVERTER = sys.argv[1:6]
 BANK = 'BUS COMPLETE CHK (7621)'
