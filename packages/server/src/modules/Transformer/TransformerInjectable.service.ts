@@ -3,6 +3,7 @@ import { Transformer } from './Transformer';
 import { Injectable } from '@nestjs/common';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { TransformerContext } from './Transformer.types';
+import { PublicFileUrl } from '../Attachments/PublicFileUrl';
 
 @Injectable()
 export class TransformerInjectable {
@@ -13,6 +14,7 @@ export class TransformerInjectable {
   constructor(
     private readonly tenancyContext: TenancyContext,
     private readonly i18n: I18nService,
+    private readonly publicFileUrl: PublicFileUrl,
   ) {}
 
   /**
@@ -27,6 +29,7 @@ export class TransformerInjectable {
       organization,
       i18n: this.i18n,
       exportAls: {},
+      getLogoUrl: (key: string) => this.publicFileUrl.getLogoUrl(key),
     };
   }
 

@@ -1,3 +1,4 @@
+import { getCompanyLogoUri } from '@/modules/Transformer/companyLogoUri';
 import { ItemEntryTransformer } from '@/modules/TransactionItemEntry/ItemEntry.transformer';
 import { SaleInvoiceTransformer } from './SaleInvoice.transformer';
 
@@ -74,7 +75,7 @@ export class GetSaleInvoiceMailStateTransformer extends SaleInvoiceTransformer {
    * @returns {string | null}
    */
   protected companyLogoUri = (invoice) => {
-    return invoice.pdfTemplate?.companyLogoUri;
+    return getCompanyLogoUri(invoice.pdfTemplate, this.context);
   };
 
   /**

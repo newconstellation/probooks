@@ -5,6 +5,7 @@ import { PdfTemplateModel } from '../models/PdfTemplate';
 import { TransformerInjectable } from '../../Transformer/TransformerInjectable.service';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { PublicFileUrl } from '@/modules/Attachments/PublicFileUrl';
+import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 
 @Injectable()
 export class GetPdfTemplateService {
@@ -15,6 +16,7 @@ export class GetPdfTemplateService {
     >,
     private readonly transformer: TransformerInjectable,
     private readonly publicFileUrl: PublicFileUrl,
+    private readonly tenancyContext: TenancyContext,
   ) {}
 
   /**
@@ -31,7 +33,10 @@ export class GetPdfTemplateService {
       .findById(templateId)
       .throwIfNotFound();
 
-    const companyLogoKey = template.attributes?.companyLogoKey;
+    // A template without its own logo uses the company logo from
+    // Preferences > Branding, as invoice PDFs already do.
+    const companyLogoKey =
+      template.attributes?.companyLogoKey || (await this.getCompanyLogoKey());
     let companyLogoUri: string | null = null;
 
     if (companyLogoKey) {
@@ -42,5 +47,14 @@ export class GetPdfTemplateService {
       { ...template, companyLogoUri },
       new GetPdfTemplateTransformer(),
     );
+  }
+
+  private async getCompanyLogoKey(): Promise<string | null> {
+    try {
+      const tenant = await this.tenancyContext.getTenant(true);
+      return tenant?.metadata?.logoKey || null;
+    } catch {
+      return null;
+    }
   }
 }

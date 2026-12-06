@@ -1,3 +1,4 @@
+import { getCompanyLogoUri } from '@/modules/Transformer/companyLogoUri';
 import { PaymentReceiveTransfromer } from './PaymentReceivedTransformer';
 import { PaymentReceivedEntryTransfromer } from './PaymentReceivedEntryTransformer';
 
@@ -62,7 +63,7 @@ export class GetPaymentReceivedMailStateTransformer extends PaymentReceiveTransf
    * @returns {string | null}
    */
   protected companyLogoUri = (payment) => {
-    return payment.pdfTemplate?.companyLogoUri;
+    return getCompanyLogoUri(payment.pdfTemplate, this.context);
   };
 
   /**
