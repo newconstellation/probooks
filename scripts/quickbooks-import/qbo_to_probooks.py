@@ -308,9 +308,13 @@ def read_journal(path):
     return txns
 
 
-def open_invoices(txns, is_ar):
+def open_invoices(txns, is_ar, exact=False):
+    """exact=True: first match each payment to the latest unpaid invoice of the
+    same client and the same amount dated on or before it; whatever is left is
+    then applied oldest first."""
     invoices = collections.defaultdict(list)
     credits = collections.defaultdict(float)
+    payments = collections.defaultdict(list)
     for i, t in enumerate(txns):
         for l in t["lines"]:
             if not is_ar(l["acct"]):
@@ -319,9 +323,23 @@ def open_invoices(txns, is_ar):
                 invoices[t["name"]].append(dict(date=t["date"], num=t["num"], amount=l["dr"], idx=i, memo=l["memo"]))
             else:
                 credits[t["name"]] += l["cr"] - l["dr"]
+                if l["cr"] and not l["dr"]:
+                    payments[t["name"]].append((t["date"], l["cr"]))
     result = []
     for customer, invs in invoices.items():
         left = round(credits[customer], 2)
+        if exact:
+            paid = set()
+            for pdate, amt in sorted(payments[customer]):
+                cands = [k for k, inv in enumerate(invs) if k not in paid
+                         and abs(inv["amount"] - amt) < 0.005 and inv["date"] <= pdate]
+                if cands:
+                    k = max(cands, key=lambda k: (invs[k]["date"], invs[k]["num"]))
+                    paid.add(k)
+                    left = round(left - amt, 2)
+            for k in paid:
+                invs[k] = dict(invs[k], paid_exact=True)
+            invs = [inv for inv in invs if not inv.get("paid_exact")]
         for inv in sorted(invs, key=lambda x: (x["date"], x["num"])):
             used = min(left, inv["amount"])
             left = round(left - used, 2)
@@ -348,11 +366,13 @@ def as_expense(t, lines, acct_type):
     return pay[0], cat[0]
 
 
-def main(src, out, partners=()):
+def main(src, out, partners=(), exact=False):
     os.makedirs(out, exist_ok=True)
     txns = read_journal(os.path.join(src, "Journal.xlsx"))
     types = account_sections(os.path.join(src, "Balance_sheet.xlsx"), os.path.join(src, "Profit_and_loss.xlsx"))
-    journal_accounts = {l["acct"] for t in txns for l in t["lines"]}
+    # Accounts with only zero lines (e.g. a placeholder line on a deposit)
+    # are left out; QuickBooks' reports may not even list their type.
+    journal_accounts = {l["acct"] for t in txns for l in t["lines"] if l["dr"] or l["cr"]}
     top, sub, acct_names = build_accounts(journal_accounts, types)
     ar_accounts = {a for a, ty in types.items() if ty == "Accounts Receivable"}
     ap_accounts = {a for a, ty in types.items() if ty == "Accounts Payable"}
@@ -427,7 +447,7 @@ def main(src, out, partners=()):
                 "Contact": contact, "Note": l["memo"][:250], "Publish": "TRUE",
             })
 
-    opens, credits, invoices = open_invoices(txns, is_ar)
+    opens, credits, invoices = open_invoices(txns, is_ar, exact)
     ar_name = next((acct_names[a] for a in journal_accounts if is_ar(a)), "Accounts Receivable (A/R)")
     irows = []
     for n, inv in enumerate(opens, 1):
@@ -517,5 +537,7 @@ if __name__ == "__main__":
     ap.add_argument("src")
     ap.add_argument("out")
     ap.add_argument("--partners", default="", help="comma-separated partner names")
+    ap.add_argument("--match-exact", action="store_true",
+                    help="match payments to same-amount invoices before applying oldest first")
     a = ap.parse_args()
-    main(a.src, a.out, [p.strip() for p in a.partners.split(",") if p.strip()])
+    main(a.src, a.out, [p.strip() for p in a.partners.split(",") if p.strip()], a.match_exact)
