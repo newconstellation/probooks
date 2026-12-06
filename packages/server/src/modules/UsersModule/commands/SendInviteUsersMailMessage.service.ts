@@ -49,6 +49,6 @@ export class SendInviteUsersMailMessage {
         email: fromUser.email,
         organizationName: tenant.metadata.name,
       });
-    this.mailTransporter.send(mail);
+    await this.mailTransporter.send(mail);
   }
 }
