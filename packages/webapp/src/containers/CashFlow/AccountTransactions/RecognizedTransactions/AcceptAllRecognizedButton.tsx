@@ -67,8 +67,8 @@ export function AcceptAllRecognizedButton({
         onConfirm={handleConfirm}
       >
         <p>
-          Categorize all {total} recognized transactions using the category
-          each bank rule picked?
+          Categorize all {total} recognized transactions using the category each
+          bank rule picked?
         </p>
         <p>
           You can still change any of them later: uncategorize it, then

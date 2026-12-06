@@ -203,7 +203,10 @@ export function useAcceptRecognizedTransactions(
         failed.push(...result.failed);
         onProgress?.(accepted);
 
-        if (result.remaining <= 0 || result.accepted + result.failed.length === 0) {
+        if (
+          result.remaining <= 0 ||
+          result.accepted + result.failed.length === 0
+        ) {
           break;
         }
       }
