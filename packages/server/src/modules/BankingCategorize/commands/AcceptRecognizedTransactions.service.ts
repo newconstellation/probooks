@@ -42,6 +42,16 @@ export class AcceptRecognizedTransactionsService {
         q.modify('notExcluded');
         q.modify('notPending');
 
+        // Leave out lines already matched to an invoice, bill or other
+        // transaction; categorizing them too would count the money twice.
+        q.whereNotExists(function () {
+          this.select(1)
+            .from('matched_bank_transactions')
+            .whereRaw(
+              'matched_bank_transactions.uncategorized_transaction_id = uncategorized_cashflow_transactions.id',
+            );
+        });
+
         if (dto.accountId) {
           q.where('accountId', dto.accountId);
         }
