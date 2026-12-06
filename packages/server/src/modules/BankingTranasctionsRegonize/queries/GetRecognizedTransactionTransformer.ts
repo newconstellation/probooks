@@ -1,4 +1,5 @@
 import { Transformer } from '@/modules/Transformer/Transformer';
+import { getCashflowTransactionFormattedType } from '@/modules/BankingTransactions/utils';
 
 export class GetRecognizedTransactionTransformer extends Transformer {
   /**
@@ -173,8 +174,18 @@ export class GetRecognizedTransactionTransformer extends Transformer {
    *
    * @returns {string}
    */
-  public assignedCategoryFormatted() {
-    return this.context.i18n.t('banking.assigned_category.other_income');
+  public assignedCategoryFormatted(transaction: any) {
+    const recognized = transaction?.recognizedTransaction;
+
+    // Show the account the bank rule assigns (e.g. "Software & apps"),
+    // falling back to the transaction type label.
+    if (recognized?.assignAccount?.name) {
+      return recognized.assignAccount.name;
+    }
+    const typeKey = getCashflowTransactionFormattedType(
+      recognized?.assignedCategory,
+    );
+    return typeKey ? this.context.i18n.t(typeKey) : null;
   }
 
   /**

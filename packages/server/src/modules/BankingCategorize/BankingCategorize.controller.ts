@@ -10,6 +10,7 @@ import {
 import { castArray, omit } from 'lodash';
 import { BankingCategorizeApplication } from './BankingCategorize.application';
 import { CategorizeBankTransactionRouteDto } from './dtos/CategorizeBankTransaction.dto';
+import { AcceptRecognizedTransactionsDto } from './dtos/AcceptRecognizedTransactions.dto';
 import {
   ApiBody,
   ApiOperation,
@@ -52,6 +53,23 @@ export class BankingCategorizeController {
 
   @UseGuards(AuthorizationGuard, PermissionGuard)
   @RequirePermission('Create', AbilitySubject.Cashflow)
+  @Post('/recognized/accept')
+  @ApiOperation({
+    summary:
+      'Accept recognized bank transactions: categorize them with what their bank rule assigned.',
+  })
+  @ApiBody({ type: AcceptRecognizedTransactionsDto })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Returns how many were accepted, which failed, and how many are left.',
+  })
+  public acceptRecognizedTransactions(
+    @Body() body: AcceptRecognizedTransactionsDto,
+  ) {
+    return this.bankingCategorizeApplication.acceptRecognizedTransactions(body);
+  }
+
   @Delete('/bulk')
   @ApiOperation({ summary: 'Uncategorize bank transactions in bulk.' })
   @ApiQuery({

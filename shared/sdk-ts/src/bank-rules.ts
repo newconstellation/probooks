@@ -21,6 +21,7 @@ export const BANK_RULES_ROUTES = {
   PENDING: '/api/banking/pending',
   UNCATEGORIZED_AUTOFILL: '/api/banking/uncategorized/autofill',
   CATEGORIZE_BULK: '/api/banking/categorize/bulk',
+  ACCEPT_RECOGNIZED: '/api/banking/categorize/recognized/accept',
 } as const satisfies Record<string, keyof paths>;
 
 export type BankRulesListResponse = OpResponseBody<OpForPath<typeof BANK_RULES_ROUTES.RULES, 'get'>>;
@@ -280,4 +281,35 @@ export async function uncategorizeTransactionsBulk(
     .method('delete')
     .create({ uncategorizedTransactionIds: 1 });
   await del({ uncategorizedTransactionIds: uncategorizedTransactionIds.map(String) });
+}
+
+export interface AcceptRecognizedTransactionsBody {
+  accountId?: number;
+  uncategorizedTransactionIds?: number[];
+  skipIds?: number[];
+  limit?: number;
+}
+
+export interface AcceptRecognizedTransactionsResponse {
+  accepted: number;
+  failed: Array<{ id: number; error: string }>;
+  remaining: number;
+}
+
+/**
+ * Categorizes recognized transactions with what their bank rule assigned.
+ * Accepts up to `limit` per call; call again while `remaining` > 0.
+ */
+export async function acceptRecognizedTransactions(
+  fetcher: ApiFetcher,
+  body: AcceptRecognizedTransactionsBody,
+): Promise<AcceptRecognizedTransactionsResponse> {
+  const post = fetcher
+    .path(BANK_RULES_ROUTES.ACCEPT_RECOGNIZED)
+    .method('post')
+    .create();
+  const { data } = await (
+    post as (params: AcceptRecognizedTransactionsBody) => Promise<{ data: unknown }>
+  )(body);
+  return data as AcceptRecognizedTransactionsResponse;
 }

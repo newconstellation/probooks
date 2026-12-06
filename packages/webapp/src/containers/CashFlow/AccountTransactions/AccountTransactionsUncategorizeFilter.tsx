@@ -4,6 +4,7 @@ import * as FO from 'fp-ts/Option';
 import React, { useMemo } from 'react';
 import { useAccountTransactionsContext } from './AccountTransactionsProvider';
 import { AccountUncategorizedDateFilter } from './UncategorizedTransactions/AccountUncategorizedDateFilter';
+import { AcceptAllRecognizedButton } from './RecognizedTransactions/AcceptAllRecognizedButton';
 import { Group } from '@/components';
 import { TagsControl } from '@/components/TagsControl';
 import { useAppQueryString } from '@/hooks';
@@ -80,6 +81,10 @@ export function AccountTransactionsUncategorizeFilter() {
         />
         <Divider />
         <AccountUncategorizedDateFilter />
+        {locationQuery?.uncategorizedFilter === 'recognized' &&
+          totalRecognized > 0 && (
+            <AcceptAllRecognizedButton total={totalRecognized} />
+          )}
       </Group>
 
       <TagsControl

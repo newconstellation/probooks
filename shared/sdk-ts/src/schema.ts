@@ -4157,6 +4157,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/banking/categorize/recognized/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept recognized bank transactions: categorize them with what their bank rule assigned. */
+        post: operations["BankingCategorizeController_acceptRecognizedTransactions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/banking/categorize/{id}": {
         parameters: {
             query?: never;
@@ -30212,6 +30229,47 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    BankingCategorizeController_acceptRecognizedTransactions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    accountId?: number;
+                    uncategorizedTransactionIds?: number[];
+                    skipIds?: number[];
+                    limit?: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Returns how many were accepted, which failed, and how many are left. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        accepted: number;
+                        failed: {
+                            id: number;
+                            error: string;
+                        }[];
+                        remaining: number;
+                    };
+                };
             };
         };
     };
