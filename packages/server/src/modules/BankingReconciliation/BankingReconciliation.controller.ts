@@ -7,6 +7,7 @@ import {
   Post,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
@@ -22,6 +23,10 @@ import {
   BankReconciliationsListResponseDto,
 } from './dtos/BankReconciliationMeta.dto';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('banking/reconciliations')
 @ApiTags('Banking Reconciliation')
 @ApiCommonHeaders()
@@ -41,6 +46,8 @@ export class BankingReconciliationController {
     return this.application.getBankReconciliations(query);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Reconcile', AbilitySubject.Cashflow)
   @Post()
   @ApiOperation({ summary: 'Start a new bank reconciliation.' })
   @ApiResponse({
@@ -69,6 +76,8 @@ export class BankingReconciliationController {
     return this.application.getBankReconciliation(reconciliationId);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Reconcile', AbilitySubject.Cashflow)
   @Put(':id')
   @ApiOperation({ summary: 'Update the given bank reconciliation draft.' })
   @ApiParam({ name: 'id', type: Number })
@@ -87,6 +96,8 @@ export class BankingReconciliationController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Reconcile', AbilitySubject.Cashflow)
   @Post(':id/finish')
   @ApiOperation({ summary: 'Finish the given bank reconciliation.' })
   @ApiParam({ name: 'id', type: Number })
@@ -105,6 +116,8 @@ export class BankingReconciliationController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Reconcile', AbilitySubject.Cashflow)
   @Post(':id/undo')
   @ApiOperation({ summary: 'Undo the given bank reconciliation.' })
   @ApiParam({ name: 'id', type: Number })
@@ -120,6 +133,8 @@ export class BankingReconciliationController {
     return this.application.undoBankReconciliation(reconciliationId, undoDTO);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Reconcile', AbilitySubject.Cashflow)
   @Delete(':id')
   @ApiOperation({ summary: 'Delete the given draft/voided reconciliation.' })
   @ApiParam({ name: 'id', type: Number })

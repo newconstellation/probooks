@@ -5,7 +5,7 @@ import {
   getSchemaPath,
 } from '@nestjs/swagger';
 import { ApiTags } from '@nestjs/swagger';
-import { Controller, Put, Get, Body, Param } from '@nestjs/common';
+import { Controller, Put, Get, Body, Param, UseGuards } from '@nestjs/common';
 import { TransactionsLockingService } from './commands/CommandTransactionsLockingService';
 import { TransactionsLockingGroup } from './types/TransactionsLocking.types';
 import { ITransactionLockingPartiallyDTO } from './types/TransactionsLocking.types';
@@ -19,6 +19,10 @@ import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 import { RequireSubscriptionFeature } from '@/modules/Subscription/decorators/RequireSubscriptionFeature.decorator';
 import { SubscriptionFeature } from '@/modules/Subscription/SubscriptionFeatures';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('transactions-locking')
 @ApiTags('Transactions Locking')
 @RequireSubscriptionFeature(SubscriptionFeature.TransactionsLocking)
@@ -30,6 +34,8 @@ export class TransactionsLockingController {
     private readonly queryTransactionsLocking: QueryTransactionsLocking,
   ) {}
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('TransactionsLocking', AbilitySubject.Account)
   @Put('lock')
   @ApiOperation({
     summary: 'Lock all transactions for a module or all modules',
@@ -56,6 +62,8 @@ export class TransactionsLockingController {
     };
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('TransactionsLocking', AbilitySubject.Account)
   @Put('cancel-lock')
   @ApiOperation({
     summary: 'Cancel all transactions locking for a module or all modules',
@@ -81,6 +89,8 @@ export class TransactionsLockingController {
     };
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('TransactionsLocking', AbilitySubject.Account)
   @Put('unlock-partial')
   @ApiOperation({
     summary:
@@ -108,6 +118,8 @@ export class TransactionsLockingController {
     };
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('TransactionsLocking', AbilitySubject.Account)
   @Put('cancel-unlock-partial')
   @ApiOperation({
     summary:

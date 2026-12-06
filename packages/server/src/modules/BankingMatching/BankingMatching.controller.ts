@@ -14,6 +14,7 @@ import {
   Patch,
   Post,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { castArray } from 'lodash';
 import { BankingMatchingApplication } from './BankingMatchingApplication';
@@ -22,6 +23,10 @@ import { GetMatchedTransactionsQueryDto } from './dtos/GetMatchedTransactionsQue
 import { GetMatchedTransactionsResponseDto } from './dtos/GetMatchedTransactionsResponse.dto';
 import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('banking/matching')
 @ApiTags('Banking Transactions Matching')
 @ApiExtraModels(GetMatchedTransactionsResponseDto)
@@ -59,6 +64,8 @@ export class BankingMatchingController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Post('/match')
   @ApiOperation({ summary: 'Match the given uncategorized transaction.' })
   async matchTransaction(@Body() matchedTransactions: MatchBankTransactionDto) {
@@ -68,6 +75,8 @@ export class BankingMatchingController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Patch('/unmatch/:uncategorizedTransactionId')
   @ApiOperation({ summary: 'Unmatch the given uncategorized transaction.' })
   async unmatchMatchedTransaction(

@@ -6,6 +6,7 @@ import {
   Param,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import { ExcludeBankTransactionsApplication } from './ExcludeBankTransactionsApplication';
 import {
@@ -21,6 +22,10 @@ import { GetExcludedBankTransactionResponseDto } from './dtos/GetExcludedBankTra
 import { ExcludeBankTransactionsBulkDto } from './dtos/ExcludeBankTransactionsBulk.dto';
 import { GetExcludedBankTransactionsQueryDto } from './dtos/GetExcludedBankTransactionsQuery.dto';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('banking/exclude')
 @ApiTags('Banking Transactions')
 @ApiExtraModels(
@@ -34,6 +39,8 @@ export class BankingTransactionsExcludeController {
     private readonly excludeBankTransactionsApplication: ExcludeBankTransactionsApplication,
   ) {}
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Put('bulk')
   @ApiOperation({ summary: 'Exclude the given bank transactions.' })
   @ApiResponse({
@@ -46,6 +53,8 @@ export class BankingTransactionsExcludeController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Delete('bulk')
   @ApiOperation({ summary: 'Unexclude the given bank transactions.' })
   @ApiResponse({
@@ -90,6 +99,8 @@ export class BankingTransactionsExcludeController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Put(':id')
   @ApiOperation({ summary: 'Exclude the given bank transaction.' })
   public excludeBankTransaction(@Param('id') id: string) {
@@ -98,6 +109,8 @@ export class BankingTransactionsExcludeController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Delete(':id')
   @ApiOperation({ summary: 'Unexclude the given bank transaction.' })
   public unexcludeBankTransaction(@Param('id') id: string) {

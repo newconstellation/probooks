@@ -1,4 +1,11 @@
-import { Body, Controller, Param, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Param,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UsersApplication } from './Users.application';
 import {
@@ -7,6 +14,10 @@ import {
 } from './dtos/InviteUser.dto';
 import { SkipSubscriptionCheck } from '@/modules/Subscription/decorators/SkipSubscriptionCheck.decorator';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('invite')
 @ApiTags('Users')
 @SkipSubscriptionCheck()
@@ -16,6 +27,8 @@ export class UsersInviteController {
   /**
    * Send an invitation to a new user.
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Patch()
   @ApiOperation({ summary: 'Send an invitation to a new user.' })
   async sendInvite(@Body() sendInviteDTO: SendInviteUserDto) {
@@ -30,6 +43,8 @@ export class UsersInviteController {
   /**
    * Resend an invitation to an existing user.
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post('users/:id/resend')
   @ApiOperation({ summary: 'Resend an invitation to an existing user.' })
   async resendInvite(@Param('id') userId: number) {
@@ -44,6 +59,8 @@ export class UsersInviteController {
   /**
    * Send invitations to multiple users.
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post('bulk')
   @ApiOperation({ summary: 'Send invitations to multiple users.' })
   async sendBulkInvites(@Body() bulkSendInviteDTO: BulkSendInviteUserDto) {

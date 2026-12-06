@@ -6,6 +6,7 @@ import {
   Param,
   Post,
   Put,
+  UseGuards,
 } from '@nestjs/common';
 import { WarehousesApplication } from './WarehousesApplication.service';
 import {
@@ -21,6 +22,10 @@ import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 import { RequireSubscriptionFeature } from '@/modules/Subscription/decorators/RequireSubscriptionFeature.decorator';
 import { SubscriptionFeature } from '@/modules/Subscription/SubscriptionFeatures';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('warehouses')
 @ApiTags('Warehouses')
 @RequireSubscriptionFeature(SubscriptionFeature.Warehouses)
@@ -29,12 +34,16 @@ import { SubscriptionFeature } from '@/modules/Subscription/SubscriptionFeatures
 export class WarehousesController {
   constructor(private warehousesApplication: WarehousesApplication) {}
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post()
   @ApiOperation({ summary: 'Create a warehouse' })
   createWarehouse(@Body() createWarehouseDTO: CreateWarehouseDto) {
     return this.warehousesApplication.createWarehouse(createWarehouseDTO);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Put(':id')
   editWarehouse(
     @Param('id') warehouseId: string,
@@ -46,6 +55,8 @@ export class WarehousesController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Delete(':id')
   @ApiOperation({ summary: 'Delete a warehouse' })
   deleteWarehouse(@Param('id') warehouseId: string) {
@@ -77,12 +88,16 @@ export class WarehousesController {
     return this.warehousesApplication.getWarehouses();
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post('activate')
   @ApiOperation({ summary: 'Activate a warehouse' })
   activateWarehouses() {
     return this.warehousesApplication.activateWarehouses();
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Put(':id/mark-primary')
   @ApiOperation({ summary: 'Mark a warehouse as primary' })
   markWarehousePrimary(@Param('id') warehouseId: string) {

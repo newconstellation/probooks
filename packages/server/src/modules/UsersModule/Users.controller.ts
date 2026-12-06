@@ -7,6 +7,7 @@ import {
   ParseIntPipe,
   Put,
   Query,
+  UseGuards,
 } from '@nestjs/common';
 import {
   ApiExtraModels,
@@ -22,6 +23,10 @@ import { UserDto } from './dtos/UserResponse.dto';
 import { RequireSubscriptionFeature } from '@/modules/Subscription/decorators/RequireSubscriptionFeature.decorator';
 import { SubscriptionFeature } from '@/modules/Subscription/SubscriptionFeatures';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('users')
 @ApiTags('Users')
 @RequireSubscriptionFeature(SubscriptionFeature.UserSeats)
@@ -33,6 +38,8 @@ export class UsersController {
   /**
    * Edit details of the given user.
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Put(':id')
   @ApiOperation({ summary: 'Edit details of the given user.' })
   @ApiResponse({
@@ -57,6 +64,8 @@ export class UsersController {
   /**
    * Soft deleting the given user.
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Delete(':id')
   @ApiOperation({ summary: 'Soft deleting the given user.' })
   @ApiResponse({
@@ -112,6 +121,8 @@ export class UsersController {
   /**
    * Activate the given user.
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Put(':id/activate')
   @ApiOperation({ summary: 'Activate the given user.' })
   @ApiResponse({
@@ -133,6 +144,8 @@ export class UsersController {
   /**
    * Inactivate the given user.
    */
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Put(':id/inactivate')
   @ApiOperation({ summary: 'Inactivate the given user.' })
   @ApiResponse({

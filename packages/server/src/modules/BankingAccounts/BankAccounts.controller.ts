@@ -1,9 +1,13 @@
-import { Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
 import { BankAccountsApplication } from './BankAccountsApplication.service';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { BankAccountsQueryDto } from './dtos/BankAccountsQuery.dto';
 import { BankAccountResponseDto } from './dtos/BankAccountResponse.dto';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('banking/accounts')
 @ApiTags('Bank Accounts')
 export class BankAccountsController {
@@ -26,6 +30,8 @@ export class BankAccountsController {
     return this.bankAccountsApplication.getBankAccountSumnmary(bankAccountId);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Post(':id/disconnect')
   @ApiOperation({
     summary: 'Disconnect the bank connection of the given bank account.',
@@ -42,6 +48,8 @@ export class BankAccountsController {
     return this.bankAccountsApplication.disconnectBankAccount(bankAccountId);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Post(':id/refresh')
   @ApiOperation({
     summary: 'Refresh the bank account transactions.',
@@ -58,6 +66,8 @@ export class BankAccountsController {
     return this.bankAccountsApplication.refreshBankAccount(bankAccountId);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Post(':id/pause')
   @ApiOperation({
     summary: 'Pause transactions syncing of the given bank account.',
@@ -74,6 +84,8 @@ export class BankAccountsController {
     return this.bankAccountsApplication.pauseBankAccount(bankAccountId);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Create', AbilitySubject.Cashflow)
   @Post(':id/resume')
   @ApiOperation({
     summary: 'Resume transactions syncing of the given bank account.',

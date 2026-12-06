@@ -23,6 +23,10 @@ import { EditBatchDto } from './dtos/EditBatch.dto';
 import { GetBatchesQueryDto } from './dtos/GetBatchesQuery.dto';
 import { GetAvailableBatchesQueryDto } from './dtos/GetAvailableBatchesQuery.dto';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('batches')
 @ApiTags('Batches')
 @ApiCommonHeaders()
@@ -49,12 +53,16 @@ export class BatchesController {
     return this.batchesApplication.get(id);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post('/')
   @ApiOperation({ summary: 'Creates a new batch' })
   public create(@Body() dto: CreateBatchDto) {
     return this.batchesApplication.create(dto);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Put('/bulk')
   @ApiOperation({ summary: 'Creates or updates multiple batches' })
   @ApiResponse({
@@ -66,6 +74,8 @@ export class BatchesController {
     return this.batchesApplication.bulkSave(dto);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Put('/:id')
   @ApiOperation({ summary: 'Updates the given batch' })
   public edit(
@@ -75,6 +85,8 @@ export class BatchesController {
     return this.batchesApplication.edit(id, dto);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Delete('/:id')
   @ApiOperation({ summary: 'Deletes the given batch' })
   public delete(@Param('id', ParseIntPipe) id: number) {

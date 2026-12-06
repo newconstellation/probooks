@@ -6,6 +6,7 @@ import {
   Delete,
   Body,
   Param,
+  UseGuards,
 } from '@nestjs/common';
 import { BranchesApplication } from './BranchesApplication.service';
 import { CreateBranchDto, EditBranchDto } from './dtos/Branch.dto';
@@ -21,6 +22,10 @@ import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 import { RequireSubscriptionFeature } from '@/modules/Subscription/decorators/RequireSubscriptionFeature.decorator';
 import { SubscriptionFeature } from '@/modules/Subscription/SubscriptionFeatures';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('branches')
 @ApiTags('Branches')
 @RequireSubscriptionFeature(SubscriptionFeature.Branches)
@@ -59,6 +64,8 @@ export class BranchesController {
     return this.branchesApplication.getBranch(Number(id));
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post()
   @ApiOperation({ summary: 'Create a new branch.' })
   @ApiResponse({
@@ -73,6 +80,8 @@ export class BranchesController {
     return this.branchesApplication.createBranch(createBranchDTO);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Put(':id')
   @ApiOperation({ summary: 'Edit the given branch.' })
   @ApiResponse({
@@ -87,6 +96,8 @@ export class BranchesController {
     return this.branchesApplication.editBranch(Number(id), editBranchDTO);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Delete(':id')
   @ApiOperation({ summary: 'Delete the given branch.' })
   @ApiResponse({
@@ -98,6 +109,8 @@ export class BranchesController {
     return this.branchesApplication.deleteBranch(Number(id));
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post('activate')
   @ApiOperation({ summary: 'Activate the branches feature.' })
   @ApiResponse({
@@ -113,6 +126,8 @@ export class BranchesController {
     };
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Put(':id/mark-as-primary')
   @ApiOperation({ summary: 'Mark the given branch as primary.' })
   @ApiResponse({

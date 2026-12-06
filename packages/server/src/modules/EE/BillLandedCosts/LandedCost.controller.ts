@@ -27,6 +27,10 @@ import { LandedCostFeatureGuard } from './LandedCostFeatureGuard';
 import { RequireSubscriptionFeature } from '@/modules/Subscription/decorators/RequireSubscriptionFeature.decorator';
 import { SubscriptionFeature } from '@/modules/Subscription/SubscriptionFeatures';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @ApiTags('Landed Cost')
 @Controller('landed-cost')
 @RequireSubscriptionFeature(SubscriptionFeature.LandedCost)
@@ -56,6 +60,8 @@ export class BillAllocateLandedCostController {
     return transactions;
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Edit', AbilitySubject.Bill)
   @Post('/bills/:billId/allocate')
   @ApiOperation({ summary: 'Allocate landed cost to bill items' })
   @ApiResponse({
@@ -76,6 +82,8 @@ export class BillAllocateLandedCostController {
     };
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Edit', AbilitySubject.Bill)
   @Delete('/:allocatedLandedCostId')
   @ApiOperation({ summary: 'Delete allocated landed cost' })
   @ApiResponse({

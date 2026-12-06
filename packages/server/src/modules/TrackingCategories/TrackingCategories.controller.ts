@@ -27,6 +27,10 @@ import { TrackingCategoriesFeatureGuard } from './TrackingCategoriesFeatureGuard
 import { RequireSubscriptionFeature } from '@/modules/Subscription/decorators/RequireSubscriptionFeature.decorator';
 import { SubscriptionFeature } from '@/modules/Subscription/SubscriptionFeatures';
 
+import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
+import { PermissionGuard } from '@/modules/Roles/Permission.guard';
+import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
+import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @Controller('tracking-categories')
 @ApiTags('Tracking Categories')
 @RequireSubscriptionFeature(SubscriptionFeature.TrackingCategories)
@@ -77,6 +81,8 @@ export class TrackingCategoriesController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Post()
   @ApiOperation({ summary: 'Creates a new tracking category.' })
   @ApiResponse({
@@ -90,6 +96,8 @@ export class TrackingCategoriesController {
     return this.trackingCategoriesApplication.createTrackingCategory(dto);
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Put(':id')
   @ApiOperation({ summary: 'Edits the given tracking category.' })
   @ApiResponse({
@@ -116,6 +124,8 @@ export class TrackingCategoriesController {
     );
   }
 
+  @UseGuards(AuthorizationGuard, PermissionGuard)
+  @RequirePermission('Mutate', AbilitySubject.Preferences)
   @Delete(':id')
   @ApiOperation({ summary: 'Deletes the given tracking category.' })
   @ApiResponse({
