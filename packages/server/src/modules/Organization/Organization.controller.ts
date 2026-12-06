@@ -18,6 +18,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import { OrganizationUpdateGuard } from './OrganizationUpdate.guard';
 import { BuildOrganizationService } from './commands/BuildOrganization.service';
 import {
   BuildOrganizationDto,
@@ -41,10 +42,6 @@ import { ApiCommonHeaders } from '@/common/decorators/ApiCommonHeaders';
 import { SkipSubscriptionCheck } from '@/modules/Subscription/decorators/SkipSubscriptionCheck.decorator';
 import { OrgBaseCurrencyMutateAbilitiesResponseDto } from './dtos/OrgBaseCurrencyMutateAbilitiesResponse.dto';
 
-import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
-import { PermissionGuard } from '@/modules/Roles/Permission.guard';
-import { AuthorizationGuard } from '@/modules/Roles/Authorization.guard';
-import { AbilitySubject } from '@/modules/Roles/Roles.types';
 @ApiTags('Organization')
 @Controller('organization')
 @IgnoreTenantInitializedRoute()
@@ -143,8 +140,7 @@ export class OrganizationController {
     return { abilities };
   }
 
-  @UseGuards(AuthorizationGuard, PermissionGuard)
-  @RequirePermission('Mutate', AbilitySubject.Preferences)
+  @UseGuards(OrganizationUpdateGuard)
   @Put()
   @HttpCode(200)
   @ApiOperation({ summary: 'Update organization information' })
