@@ -1,0 +1,259 @@
+[
+ {
+  "name": "Jarrett Pritchard pay",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "Salaries & wages",
+  "payee": "Jarrett Pritchard",
+  "keywords": [
+   "transfer to pritchard"
+  ]
+ },
+ {
+  "name": "Jarrett Pritchard - money in",
+  "type": "deposit",
+  "category": "owner_contribution",
+  "account": "Jarrett Pritchard - Capital",
+  "payee": "Jarrett Pritchard",
+  "keywords": [
+   "transfer from pritchard"
+  ]
+ },
+ {
+  "name": "PayPal transfers in (Jarrett, personal)",
+  "type": "deposit",
+  "category": "owner_contribution",
+  "account": "Jarrett Pritchard - Capital",
+  "payee": "Jarrett Pritchard",
+  "keywords": [
+   "paypal transfer"
+  ]
+ },
+ {
+  "name": "PayPal transfers out (Jarrett, personal)",
+  "type": "withdrawal",
+  "category": "owner_drawing",
+  "account": "Jarrett Pritchard - Draws",
+  "payee": "Jarrett Pritchard",
+  "keywords": [
+   "paypal transfer",
+   "gashleydarkane"
+  ]
+ },
+ {
+  "name": "Cash withdrawals (unexplained)",
+  "type": "withdrawal",
+  "category": "owner_drawing",
+  "account": "Partner draws (unassigned)",
+  "payee": "Cash withdrawal",
+  "keywords": [
+   "cash e withdrawal",
+   "withdrawal made in a branch",
+   "atm withdrawal",
+   "urgent care"
+  ]
+ },
+ {
+  "name": "Check deposits (client unknown)",
+  "type": "deposit",
+  "category": "other_income",
+  "account": "Services",
+  "payee": "Check deposit",
+  "keywords": [
+   "mobile deposit",
+   "atm check deposit",
+   "deposit made in a branch",
+   "e deposit",
+   "edeposit"
+  ]
+ },
+ {
+  "name": "Opening transfer from Jeremy",
+  "type": "deposit",
+  "category": "owner_contribution",
+  "account": "Jeremy Miller - Capital",
+  "payee": "Jeremy Miller",
+  "keywords": [
+   "etransfer in"
+  ]
+ },
+ {
+  "name": "Bank test deposits",
+  "type": "deposit",
+  "category": "other_income",
+  "account": "Services",
+  "payee": "Bank test deposit",
+  "keywords": [
+   "bill com verify",
+   "gusto ebv"
+  ]
+ },
+ {
+  "name": "Chase card payments (personal)",
+  "type": "withdrawal",
+  "category": "owner_drawing",
+  "account": "Jeremy Miller - Draws",
+  "payee": "Chase",
+  "keywords": [
+   "chase credit crd"
+  ]
+ },
+ {
+  "name": "Contractors (2)",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "Contract labor",
+  "payee": "",
+  "keywords": [
+   "zelle to scott hays",
+   "jackson tristan"
+  ]
+ },
+ {
+  "name": "Gear from Gage Pritchard",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "Tools, machinery, and equipment",
+  "payee": "Gage Pritchard",
+  "keywords": [
+   "zelle to pritchard gage"
+  ]
+ },
+ {
+  "name": "Groceries for sessions",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "Team meals",
+  "payee": "",
+  "keywords": [
+   "publix",
+   "aldi"
+  ]
+ },
+ {
+  "name": "Target supplies",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "Supplies & materials",
+  "payee": "Target",
+  "keywords": [
+   "target t"
+  ]
+ },
+ {
+  "name": "Client: Sony Music",
+  "type": "deposit",
+  "category": "other_income",
+  "account": "Services",
+  "payee": "Sony Music K",
+  "keywords": [
+   "sony music"
+  ]
+ },
+ {
+  "name": "Software & plugins (2)",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "Software & apps",
+  "payee": "",
+  "keywords": [
+   "paypal ssl",
+   "musictribe",
+   "eventide",
+   "auto tune"
+  ]
+ },
+ {
+  "name": "Studio gear (2)",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "Tools, machinery, and equipment",
+  "payee": "",
+  "keywords": [
+   "stam audio",
+   "lafayette music"
+  ]
+ },
+ {
+  "name": "Shipping (UPS)",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "Shipping & postage",
+  "payee": "UPS",
+  "keywords": [
+   "ups 1 z",
+   "ups 8 a"
+  ]
+ },
+ {
+  "name": "Gas (2)",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "Vehicle gas & fuel",
+  "payee": "",
+  "keywords": [
+   "bp 9491820"
+  ]
+ },
+ {
+  "name": "Domu (team meals)",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "Team meals",
+  "payee": "Domu",
+  "keywords": [
+   "domu dr phillips"
+  ]
+ },
+ {
+  "name": "Costco supplies",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "Supplies & materials",
+  "payee": "Costco",
+  "keywords": [
+   "costco"
+  ]
+ },
+ {
+  "name": "Contractors (3)",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "Contract labor",
+  "payee": "",
+  "keywords": [
+   "zelle to wyatt",
+   "zelle to caldwell robert"
+  ]
+ },
+ {
+  "name": "Florida annual report",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "Business licenses",
+  "payee": "Florida Division of Corporations",
+  "keywords": [
+   "dos division"
+  ]
+ },
+ {
+  "name": "Wise to Jeremy Miller (wages)",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "Salaries & wages",
+  "payee": "Jeremy Miller",
+  "keywords": [
+   "trnwise jeremy"
+  ]
+ },
+ {
+  "name": "Reverb selling fees",
+  "type": "withdrawal",
+  "category": "other_expense",
+  "account": "General business expenses",
+  "payee": "Reverb.com",
+  "keywords": [
+   "reverb com seller"
+  ]
+ }
+]
