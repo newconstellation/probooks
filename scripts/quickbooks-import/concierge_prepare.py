@@ -21,6 +21,43 @@ for r in body:
     if r[1]: cur = dict(d=d(r[1]), t=r[2], n=r[3], name=r[4], rows=[]); txns.append(cur)
     cur['rows'].append(r)
 
+CATEGORY_RULES = [  # (pattern, account) for purchases; amount-dependent gear handled below
+    (r'HOME MTG|ROCKET MORTGAGE|CMG MORTGAGE|APPLECARD|Payment to Chase card|Langley FCU|Online Realtime Transfer|SCHWAB|Jay-Mar|'
+     r'SAFEWAY|ALBERTSONS|\bIGA\b|LIQUOR|WINERY|MACYS|MACY\'S|WAYFAIR|\bAUDI\b|BBQGUYS|NINTENDO|Unlimited Birthd|'
+     r'TICKETMASTER|TM \*|SATCHVAI|HARD ROCK|SHOE REPAIR|SALT CREEK|JUST ADD', 'Owner draws'),
+    (r'THOMAS DIFATO', 'Owner contributions'),
+    (r'Magic audio|Jarrett Pritchard', 'Contract labor'),
+    (r'DUKE ?ENERGY', 'Utilities (business property)'),
+    (r'EXCS.BAG|SOUTHWES|JETBLUE|ALASKA AIR|AIR CANADA|UA INFLT|BRIGHTLINE|AGENT FEE|AA KIOSK', 'Airfare'),
+    (r'HYATT|COURTYARD|CANOPY|OMNI HOTEL|GAYLORD|MOHEGAN|HILTON|MARRIOTT', 'Lodging'),
+    (r'ABM |LANIER PARKING|DULLES DAILY|AA MCO CURB|PARKING', 'Parking and tolls'),
+    (r'CHEVRON|WAWA|SHELL OIL|EXXON|SUNOCO', 'Gas and fuel'),
+    (r'CAB\b|UBER|LYFT', 'Other travel expenses'),
+    (r'\bUPS\b|UPS\*|FEDEX|USPS', 'Shipping fees'),
+    (r'SQUARESPACE|SQSP', 'Advertising and Marketing'),
+    (r'INSTANT INK', 'Office Expenses'),
+    (r'SUNBIZ', 'Business licenses'),
+    (r'SERVICE FEE|WIRE FEE|FOREIGN EXCHANGE|STANDARD ACH', 'Transaction fees'),
+    (r'EPIDEMIC|DROPBOX|SOFTUBE|WAVES|PLUGIN|PLUG IN|MCDSP|SONNOX|UAUDIO|UNIVERSAL AUDIO|KIIVE|NATIVE INSTR|'
+     r'TOONTRACK|FLUX|EVENTIDE|FIGURE 53|QLAB|ANTHROPIC|CLOUDFLARE|BABYAUDIO|AUDINATE|OEKSOUND|JELLY|MIXEDINKEY|'
+     r'SUNO|QOBUZ|SOLIDSTATELOGIC|METRIC HALO|HARRISON|ALPHA LABS|COOLLABS|BOUTIQUE', 'Apps and software'),
+    (r'REVERB|SWEETWATER|MUSICIAN|GUITAR CENTER|GENELEC|STAM AUDIO|FULLTONE|ALTO MUSIC|REDCO|KEELEY|PEDALPCB|'
+     r'ELGATO|BOSE|CATHERINENORTH|DIGI KEY|BEST BUY|HARBOR FREIGHT|ACE HARDWARE|AMAZON|AMZN|SENSAPHONICS|'
+     r'SOUND PURE|LAV MAGNET', 'GEAR'),
+    (r'TST\*|TST |SQ \*|PY \*|SPO\*|SUSHI|RAMEN|GRILL|BREW|TAVERN|RESTAU|STEAK|BJ\'S|SANDWICH|IN-N-OUT|TACO|'
+     r'DUMPLING|BASHAMICHI|LILY KAI|GASTROHUB|DUFFYS|CASK|FISH|HATTIE|CICCARO|WINGHOUSE|GERSHWIN|MAGURO|OYSTER|'
+     r'CHOPHOUSE|GAUCHO|MEXICANA|PHO |NORI|CATTLEMEN|MAJESTIC|REBELLION|STREGA|SICKIES|SAPPORO|ATLANTIC 601|'
+     r'BURNING BLADE|GREAT DIV|FOOD', 'Travel meals'),
+]
+def categorize(desc, amount):
+    """Best-guess account for a purchase (amount < 0) or deposit; None if unsure."""
+    for pat, acct in CATEGORY_RULES:
+        if re.search(pat, desc, re.I):
+            if acct == 'GEAR':
+                return 'Tools and equipment (> $200)' if -amount >= 200 else 'Materials and supplies'
+            return acct
+    return None
+
 fixlog = []
 UNCAT = 'Uncategorized Expense'
 moved_from_sales = []
@@ -68,16 +105,80 @@ for t in txns:
         continue
     keep.append(t)
 
+# ---------- J Rock's answers (2026-12-06)
+DRAWS, CONTRIB, LABOR = 'Owner draws', 'Owner contributions', 'Contract labor'
+GLEN_DUPLICATE = os.environ.get('GLEN_DUPLICATE', '10232')   # which Glen Clarke invoice is the duplicate
+RENAME = {'Equity clearing (Credit Card Payment)': DRAWS,   # Chase cards 9906/9726 are personal
+          'Mortgage': DRAWS, 'Owners pay': DRAWS, 'Personal income': CONTRIB}
+# Equity clearing (Transfer), line by line: (date, amount) -> account
+TRANSFERS = {
+    ('2024-12-24', 1000.0): DRAWS,      # to Langley FCU
+    ('2025-01-28', 183.71): UNCAT,      # Online ACH payment to PWS
+    ('2025-04-10', 1275.0): LABOR,      # Zelle to Jarrett Pritchard (business)
+    ('2025-06-24', 191.7): UNCAT,       # Online ACH payment to PWS
+    ('2025-12-28', 1842.5): DRAWS,      # Jay-Mar Fencing (personal)
+    ('2026-01-03', 1842.5): DRAWS,      # Jay-Mar Fencing (personal)
+    ('2026-01-10', 2500.0): LABOR,      # Zelle to Jarrett Pritchard (business)
+    ('2026-04-15', 4000.0): DRAWS,      # to Schwab
+    ('2026-01-03', 1000.0): CONTRIB,    # Zelle in from Stephanie Lewis
+    ('2026-01-06', 150.0): CONTRIB,     # Zelle in from Stephanie Lewis
+    ('2026-01-16', 1250.0): CONTRIB,    # Zelle in from Adrian Pritchard
+}
+answers = []
+kept2 = []
+for t in keep:
+    ls = lines(t)
+    nm = t['name'] or ''
+    num = str(t['n'] if t['n'] is not None else '').replace('.0', '')
+    # AFPC invoice 24-106 duplicates 24-106e + 24-106L
+    if t['t'] == 'Invoice' and 'AFPC' in nm and num == '24-106':
+        answers.append("Removed AFPC invoice 24-106 ($4,572.55): duplicate of 24-106e + 24-106L"); continue
+    # Glen Clarke: one of the two big invoices (and its cash payment) is a duplicate
+    if 'Glen Clarke' in nm and t['d'] == dt.date(2026, 9, 7):
+        dup_amt = 11000.0 if GLEN_DUPLICATE == '10232' else 14960.0
+        if t['t'] == 'Invoice' and num == GLEN_DUPLICATE:
+            answers.append(f"Removed Glen Clarke invoice {num} (${dup_amt:,.2f}) as a duplicate"); continue
+        if t['t'] == 'Payment' and any(abs((r[7] or 0) - dup_amt) < .005 for r in ls):
+            answers.append(f"Removed its ${dup_amt:,.2f} cash payment too"); continue
+    for r in t['rows']:
+        if r[6] in RENAME: r[6] = RENAME[r[6]]
+        if r[6] == 'Equity clearing (Transfer)':
+            key = (t['d'].isoformat(), round((r[7] or 0) + (r[8] or 0), 2))
+            r[6] = TRANSFERS[key]
+        if r[6] == UNCAT:
+            cat = categorize(str(r[5] or ''), -(r[7] or 0))
+            if cat: r[6] = cat
+    kept2.append(t)
+keep = kept2
+# AFPC paid the old 2024/early-2025 invoices, but not into Chase: received by the owner
+for date, inv, amt in [('11/07/2024', '24-102', 300.0), ('11/27/2024', '24-106e', 252.55),
+                       ('11/27/2024', '24-106L', 4320.0), ('12/09/2024', '24-109', 2724.0),
+                       ('12/12/2024', '24-112', 975.0), ('02/16/2025', '25-202', 2250.0),
+                       ('02/22/2025', '25-206', 1250.0)]:
+    keep.append(dict(d=d(date), t='Payment', n=None, name='AFPC, INC', rows=[
+        [None, date, 'Payment', None, 'AFPC, INC', f'AFPC paid {inv}; money did not go into Chase', DRAWS, amt, None],
+        [None, None, None, None, None, None, 'Accounts Receivable (A/R)', None, amt],
+        [None, None, None, None, None, None, None, amt, amt]]))
+answers.append("Marked 7 old AFPC invoices ($12,071.55) paid. The money never reached Chase, so it's recorded as received by you (owner draws)")
+keep.sort(key=lambda t: t['d'])
+
 os.makedirs(WORK, exist_ok=True)
 for f in os.listdir(SRC):
-    if f not in ('Journal.xlsx', 'Profit_and_loss.xlsx'):
+    if f not in ('Journal.xlsx', 'Profit_and_loss.xlsx', 'Balance_sheet.xlsx'):
         subprocess.run(['cp', os.path.join(SRC, f), WORK], check=True)
 fixlog.append(f"{len(moved_from_sales)} purchases (${sum(x[1] for x in moved_from_sales):,.2f}) that QuickBooks booked against Sales income now go to '{UNCAT}' so they can be categorized")
 pl = openpyxl.load_workbook(os.path.join(SRC, 'Profit_and_loss.xlsx'))
 ps = pl.active
 at = next(i for i, row in enumerate(ps.iter_rows(values_only=True), 1) if row[0] == 'Expenses')
 ps.insert_rows(at + 1); ps.cell(at + 1, 1, '   ' + UNCAT); ps.cell(at + 1, 2, 0.0)
+ps.insert_rows(at + 1); ps.cell(at + 1, 1, '   Contract labor'); ps.cell(at + 1, 2, 0.0)
 pl.save(os.path.join(WORK, 'Profit_and_loss.xlsx'))
+bs = openpyxl.load_workbook(os.path.join(SRC, 'Balance_sheet.xlsx'))
+bss = bs.active
+at = next(i for i, row in enumerate(bss.iter_rows(values_only=True), 1) if (row[0] or '').strip() == 'Equity')
+for nm in ('Owner draws', 'Owner contributions'):
+    bss.insert_rows(at + 1); bss.cell(at + 1, 1, '      ' + nm); bss.cell(at + 1, 2, 0.0)
+bs.save(os.path.join(WORK, 'Balance_sheet.xlsx'))
 nb = openpyxl.Workbook(); ns = nb.active; ns.title = 'Journal'
 for r in head: ns.append(r)
 for t in keep:
@@ -113,25 +214,7 @@ for c in ch:
 start = min(c['d'] for c in ch)
 opening = round(ch[-1]['bal'] - ch[-1]['amt'], 2)
 
-# ---------- 3. personal / check flags
-RULES = [
-    (r'HOME MTG|ROCKET MORTGAGE|CMG MORTGAGE', 'Likely personal', 'Home mortgage payment'),
-    (r'APPLECARD', 'Likely personal', 'Apple Card payment'),
-    (r'Payment to Chase card', 'Ask', 'Chase credit card payment: business or personal card?'),
-    (r'Langley FCU|SCHWAB|Online Realtime Transfer|Realtime Transfer to', 'Likely personal', 'Transfer to another account (owner draw?)'),
-    (r'Zelle payment to', 'Ask', 'Zelle to a person: contractor pay or personal?'),
-    (r'Zelle payment from THOMAS DIFATO', 'Likely personal', 'QuickBooks called this personal income'),
-    (r'SAFEWAY|ALBERTSONS|\bIGA\b|PUBLIX|WINN-DIXIE|TRADER JOE|WHOLE FOODS', 'Likely personal', 'Groceries'),
-    (r'LIQUOR|WINERY', 'Likely personal', 'Alcohol / winery'),
-    (r'MACYS|MACY\'S|WAYFAIR|\bAUDI\b|BBQGUYS|NINTENDO|Unlimited Birthd|TICKETMASTER|TM \*|SHOE REPAIR', 'Likely personal', 'Household / personal purchase'),
-    (r'DUKEENERGY|DUKE ENERGY', 'Ask', 'Electric bill: studio, or home (home-office share only)?'),
-    (r'SALT CREEK', 'Ask', 'QuickBooks called this owner pay'),
-]
-def flag(desc):
-    for pat, f, why in RULES:
-        if re.search(pat, desc, re.I): return f, why
-    return '', ''
-
+# ---------- 3. new Chase rows: book the clear ones, leave the rest to categorize
 def payee(desc):
     p = re.sub(r'\s+\d{2}/\d{2}$', '', desc)
     m = re.search(r'ORIG CO NAME:(.+?) ORIG ID', p)
@@ -140,32 +223,60 @@ def payee(desc):
     if m: return m.group(1).strip()
     return re.sub(r'\s{2,}.*', '', p)[:60]
 
-new_rows, review = [], []
+NOT_EXPENSE = {'Owner draws', 'Owner contributions', 'Tools and equipment (> $200)'}
+PERSONAL = {'Owner draws', 'Owner contributions'}
+new_rows, review, exp_rows, jrn_rows = [], [], [], []
 for c in ch:
-    f, why = flag(c['desc'])
     inqb = c['m'] is not None
-    if not inqb:
+    if inqb:
+        cat = c['m']['cat']
+        if cat in PERSONAL:
+            review.append({'Date': c['d'].isoformat(), 'Amount': f"{c['amt']:.2f}", 'Description': c['desc'][:120],
+                           'Source': 'QuickBooks', 'Booked as': cat})
+        continue
+    cat = categorize(c['desc'], c['amt'])
+    if c['amt'] > 0 and cat not in PERSONAL:
+        cat = None   # deposits: match to invoices in ProBooks
+    review.append({'Date': c['d'].isoformat(), 'Amount': f"{c['amt']:.2f}", 'Description': c['desc'][:120],
+                   'Source': 'Chase only', 'Booked as': cat or 'To categorize in ProBooks'})
+    if cat is None:
         new_rows.append({'Date': c['d'].isoformat(), 'Payee': payee(c['desc']), 'Amount': f"{c['amt']:.2f}",
                          'Reference No.': '', 'Description': c['desc'][:250]})
-    if f or not inqb:
-        review.append({'Date': c['d'].isoformat(), 'Amount': f"{c['amt']:.2f}", 'Description': c['desc'][:120],
-                       'In QuickBooks': 'yes: ' + c['m']['cat'] if inqb else 'no (new, to categorize)',
-                       'Flag': f, 'Why': why})
+    elif cat not in NOT_EXPENSE and c['amt'] < 0:
+        exp_rows.append({'Payment Date': c['d'].isoformat(), 'Reference No.': '', 'Payment Account': BANK,
+                         'Description': payee(c['desc'])[:250], 'Expense Account': cat, 'Amount': -c['amt'],
+                         'Line Description': 'Chase ' + c['desc'][:200], 'Publish': 'TRUE'})
+    else:
+        jno = f"CH-{len({r['Journal No.'] for r in jrn_rows}) + 1:05d}"
+        dr, cr = (cat, BANK) if c['amt'] < 0 else (BANK, cat)
+        for acct, debit in ((dr, True), (cr, False)):
+            jrn_rows.append({'Date': c['d'].isoformat(), 'Journal No.': jno, 'Reference No.': 'Chase',
+                             'Journal Type': 'Chase transaction', 'Description': payee(c['desc'])[:250],
+                             'Account': acct, 'Debit': abs(c['amt']) if debit else 0,
+                             'Credit': 0 if debit else abs(c['amt']), 'Contact': '',
+                             'Note': c['desc'][:250], 'Publish': 'TRUE'})
 new_rows.sort(key=lambda r: r['Date']); review.sort(key=lambda r: r['Date'])
-def write(name, rows):
-    with open(os.path.join(OUT, name), 'w', newline='') as fh:
+def write(name, rows, append=False):
+    path = os.path.join(OUT, name)
+    if append:
+        with open(path, newline='') as fh: rows = list(csv.DictReader(fh)) + rows
+    with open(path, 'w', newline='') as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 write('9-chase-new-transactions.csv', new_rows)
-write('chase-review.csv', review)
+write('personal-and-chase-review.csv', review)
+write('6-expenses.csv', exp_rows, append=True)
+write('7-journals.csv', jrn_rows, append=True)
 
 qb_extra = [q for q in qb if q['m'] is None and q['d'] >= start]
 qb_before = [q for q in qb if q['m'] is None and q['d'] < start]
-bank_after = round(sum(q['amt'] for q in qb) + sum(float(r['Amount']) for r in new_rows), 2)
+bank_after = round(sum(q['amt'] for q in qb) + sum(c['amt'] for c in ch if c['m'] is None), 2)
 with open(os.path.join(OUT, 'chase-summary.md'), 'w') as fh:
-    fh.write(f"Chase rows: {len(ch)} ({start} to {max(c['d'] for c in ch)}); already in QuickBooks: {sum(c['m'] is not None for c in ch)}; new: {len(new_rows)} (${sum(float(r['Amount']) for r in new_rows):,.2f} net)\n")
+    fh.write(f"Chase rows: {len(ch)} ({start} to {max(c['d'] for c in ch)}); already in QuickBooks: {sum(c['m'] is not None for c in ch)}; new: {sum(c['m'] is None for c in ch)}\n")
     fh.write(f"Opening balance before first Chase row: {opening:,.2f}; QuickBooks bank lines before that date: {sum(q['amt'] for q in qb_before):,.2f}\n")
     fh.write(f"QuickBooks bank lines not in Chase (after start): {[(str(q['d']), q['amt'], q['t'], q['name']) for q in qb_extra]}\n")
     fh.write(f"Chase account balance in ProBooks after import: {bank_after:,.2f}; Chase says {ch[0]['bal']:,.2f}\n")
-    fh.write(f"Flags: {collections.Counter(r['Flag'] for r in review if r['Flag'])}\n")
+    fh.write(f"New Chase rows booked: {len(exp_rows)} expenses, {len({r['Journal No.'] for r in jrn_rows})} journals; left to categorize: {len(new_rows)}\n")
+    fh.write(f"Booked as: {collections.Counter(r['Booked as'] for r in review if r['Source'] == 'Chase only')}\n")
     fh.write('\nFixes:\n' + ''.join(f'- {x}\n' for x in fixlog))
+    fh.write('\nAnswers applied:\n' + ''.join(f'- {x}\n' for x in answers))
 print(open(os.path.join(OUT, 'chase-summary.md')).read())
