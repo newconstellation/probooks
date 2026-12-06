@@ -8,6 +8,8 @@ import { CategorizeTransactionAsExpense } from './commands/CategorizeTransaction
 import { CreateUncategorizedTransactionService } from './commands/CreateUncategorizedTransaction.service';
 import { ICategorizeCashflowTransactioDTO } from './types/BankingCategorize.types';
 import { Injectable } from '@nestjs/common';
+import { AcceptRecognizedTransactionsService } from './commands/AcceptRecognizedTransactions.service';
+import { AcceptRecognizedTransactionsDto } from './dtos/AcceptRecognizedTransactions.dto';
 
 @Injectable()
 export class BankingCategorizeApplication {
@@ -17,7 +19,16 @@ export class BankingCategorizeApplication {
     private readonly uncategorizeBankTransactionsBulk: UncategorizeBankTransactionsBulk,
     private readonly categorizeTransactionAsExpense: CategorizeTransactionAsExpense,
     private readonly createUncategorizedTransaction: CreateUncategorizedTransactionService,
+    private readonly acceptRecognizedTransactionsService: AcceptRecognizedTransactionsService,
   ) {}
+
+  /**
+   * Categorizes recognized transactions with what their bank rule assigned.
+   * @param {AcceptRecognizedTransactionsDto} dto
+   */
+  public acceptRecognizedTransactions(dto: AcceptRecognizedTransactionsDto) {
+    return this.acceptRecognizedTransactionsService.acceptRecognized(dto);
+  }
 
   /**
    * Categorize a bank transaction with the given ID and categorization data.

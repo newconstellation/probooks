@@ -1,4 +1,5 @@
 import {
+  acceptRecognizedTransactions,
   excludeBankTransaction,
   excludeBankTransactionsBulk,
   fetchMatchedTransactions,
@@ -164,4 +165,63 @@ export function useUncategorizeTransactionsBulkAction(
     },
     ...options,
   });
+}
+
+/**
+ * Accepts every recognized transaction of a bank account: categorizes each one
+ * with what its bank rule assigned. Works in batches so a long list doesn't
+ * time out; `onProgress` gets the running count.
+ */
+export function useAcceptRecognizedTransactions(
+  options?: UseMutationOptions<
+    AcceptRecognizedTransactionsTotals,
+    Error,
+    AcceptRecognizedTransactionsValues
+  >,
+): UseMutationResult<
+  AcceptRecognizedTransactionsTotals,
+  Error,
+  AcceptRecognizedTransactionsValues
+> {
+  const queryClient = useQueryClient();
+  const fetcher = useApiFetcher({ enableCamelCaseTransform: true });
+
+  return useMutation({
+    ...options,
+    mutationFn: async ({ accountId, onProgress }) => {
+      const failed: AcceptRecognizedTransactionsTotals['failed'] = [];
+      let accepted = 0;
+
+      // Hard stop so a server problem can't loop forever.
+      for (let round = 0; round < 200; round++) {
+        const result = await acceptRecognizedTransactions(fetcher, {
+          accountId,
+          limit: 50,
+          skipIds: failed.map((f) => f.id),
+        });
+        accepted += result.accepted;
+        failed.push(...result.failed);
+        onProgress?.(accepted);
+
+        if (
+          result.remaining <= 0 ||
+          result.accepted + result.failed.length === 0
+        ) {
+          break;
+        }
+      }
+      return { accepted, failed };
+    },
+    onSettled: () => invalidateBankingQueries(queryClient),
+  });
+}
+
+export interface AcceptRecognizedTransactionsValues {
+  accountId: number;
+  onProgress?: (accepted: number) => void;
+}
+
+export interface AcceptRecognizedTransactionsTotals {
+  accepted: number;
+  failed: Array<{ id: number; error: string }>;
 }
