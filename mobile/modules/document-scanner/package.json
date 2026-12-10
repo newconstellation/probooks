@@ -1,0 +1,9 @@
+{
+  "name": "document-scanner",
+  "version": "1.0.0",
+  "description": "Apple's document scanner (VisionKit) for ProBooks mobile receipts",
+  "main": "index.ts",
+  "license": "AGPL-3.0",
+  "author": "ProBooks",
+  "homepage": "https://github.com/newconstellation/probooks"
+}

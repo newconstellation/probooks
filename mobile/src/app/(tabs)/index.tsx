@@ -29,7 +29,8 @@ import {
   formatQuantity,
   getEntryAmount,
   hoursBetween,
-  splitOvertime,
+  splitHours,
+  jobRates,
 } from "../../lib/labor";
 import { formatMoney } from "../../lib/money";
 import { billingLabel } from "../../lib/labels";
@@ -40,7 +41,8 @@ function TimerCard({
 }: {
   jobs: Map<string, Job & { clientName: string }>;
 }) {
-  const { timer, setTimer, business, overtimeAfter } = useApp();
+  const { timer, setTimer, business, overtimeAfter, doubleTimeAfter } =
+    useApp();
   const [now, setNow] = useState(Date.now());
   const [picking, setPicking] = useState(false);
 
@@ -56,14 +58,27 @@ function TimerCard({
   const stop = () => {
     if (!timer) return;
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const hours = hoursBetween(timer.startedAt, Date.now());
-    const split = splitOvertime(hours, !!job?.overtimeBillable, overtimeAfter);
+    const end = Date.now();
+    const hours = hoursBetween(timer.startedAt, end);
+    const split = splitHours(
+      hours,
+      !!job?.overtimeBillable,
+      overtimeAfter,
+      doubleTimeAfter,
+    );
+    const hhmm = (ms: number) => {
+      const d = new Date(ms);
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    };
     router.push({
       pathname: "/hours-edit",
       params: {
         jobId: timer.jobId,
         quantity: String(split.regular),
         overtime: String(split.overtime),
+        doubleTime: String(split.doubleTime),
+        startTime: hhmm(timer.startedAt),
+        endTime: hhmm(end),
         fromTimer: "1",
       },
     });
@@ -73,12 +88,12 @@ function TimerCard({
     <Card style={timer ? { backgroundColor: colors.primaryDark } : undefined}>
       {timer ? (
         <>
-          <Text style={{ color: "#B9C7F5", fontWeight: "600" }}>
+          <Text style={{ color: colors.onPrimaryMuted, fontWeight: "600" }}>
             {job ? `${job.clientName} · ${job.name}` : "Timer running"}
           </Text>
           <Text
             style={{
-              color: "#FFFFFF",
+              color: colors.onPrimary,
               fontSize: 48,
               fontWeight: "800",
               fontVariant: ["tabular-nums"],
@@ -160,15 +175,11 @@ export default function HoursScreen() {
     let amount = 0;
     for (const e of list) {
       if (e.entryType === "days") days += e.quantity;
+      else if (e.entryType === "weeks") days += e.quantity * 5;
       else hours += e.quantity;
-      overtime += e.overtimeHours || 0;
+      overtime += (e.overtimeHours || 0) + (e.doubleTimeHours || 0);
       const job = jobs.get(e.jobId);
-      amount += getEntryAmount(e, {
-        hourlyRate: job?.hourlyRate,
-        dayRate: job?.dayRate,
-        overtimeBillable: !!job?.overtimeBillable,
-        overtimeRate: job?.overtimeRate,
-      });
+      amount += getEntryAmount(e, jobRates(job));
     }
     return { hours, overtime, days, amount };
   }, [entries, jobs, weekStart]);
@@ -236,12 +247,7 @@ export default function HoursScreen() {
           <Card style={{ paddingVertical: 4 }}>
             {list.map((e, i) => {
               const job = jobs.get(e.jobId);
-              const amount = getEntryAmount(e, {
-                hourlyRate: job?.hourlyRate,
-                dayRate: job?.dayRate,
-                overtimeBillable: !!job?.overtimeBillable,
-                overtimeRate: job?.overtimeRate,
-              });
+              const amount = getEntryAmount(e, jobRates(job));
               return (
                 <View key={e.id}>
                   {i > 0 ? <Divider /> : null}

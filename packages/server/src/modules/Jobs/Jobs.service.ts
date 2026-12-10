@@ -16,6 +16,7 @@ import {
 } from './dtos/Job.dto';
 import { ERRORS, JobStatus, LaborEntryType } from './constants';
 import {
+  getJobDoubleTimeRate,
   getJobEntryRate,
   getJobOvertimeRate,
   roundMoney,
@@ -26,11 +27,17 @@ export interface JobSummary {
   unbilledHours: number;
   unbilledOvertimeHours: number;
   unbilledDays: number;
+  unbilledWeeks: number;
+  unbilledDoubleTimeHours: number;
+  unbilledPerDiemDays: number;
   unbilledLaborAmount: number;
   unbilledExpensesAmount: number;
   unbilledAmount: number;
   billedAmount: number;
 }
+
+const toRate = (value?: number | null) =>
+  value === null || value === undefined ? null : Number(value);
 
 /**
  * Client jobs and the labor logged on them.
@@ -227,6 +234,13 @@ export class JobsService {
               Number(e.overtimeHours),
             ),
             unbilledDays: hoursOf(LaborEntryType.Days),
+            unbilledWeeks: hoursOf(LaborEntryType.Weeks),
+            unbilledDoubleTimeHours: sumBy(unbilledLabor, (e) =>
+              Number(e.doubleTimeHours || 0),
+            ),
+            unbilledPerDiemDays: sumBy(unbilledLabor, (e) =>
+              Number(e.perDiemDays || 0),
+            ),
             unbilledLaborAmount,
             unbilledExpensesAmount,
             unbilledAmount: roundMoney(
@@ -257,6 +271,10 @@ export class JobsService {
           ? null
           : Number(job.overtimeRate),
       effectiveOvertimeRate: getJobOvertimeRate(job),
+      weekRate: toRate(job.weekRate),
+      perDiemRate: toRate(job.perDiemRate),
+      doubleTimeRate: toRate(job.doubleTimeRate),
+      effectiveDoubleTimeRate: getJobDoubleTimeRate(job),
       deadline: job.deadline,
       notes: job.notes,
       createdAt: job.createdAt,
@@ -273,6 +291,11 @@ export class JobsService {
       dayRate: dto.dayRate ?? null,
       overtimeBillable: !!dto.overtimeBillable,
       overtimeRate: dto.overtimeBillable ? (dto.overtimeRate ?? null) : null,
+      weekRate: dto.weekRate ?? null,
+      perDiemRate: dto.perDiemRate ?? null,
+      doubleTimeRate: dto.overtimeBillable
+        ? (dto.doubleTimeRate ?? null)
+        : null,
       deadline: dto.deadline ? moment(dto.deadline).format('YYYY-MM-DD') : null,
       notes: dto.notes ?? null,
     };
@@ -287,13 +310,24 @@ export class JobsService {
       dto.entryType === LaborEntryType.Hours ? dto.overtimeHours || 0 : 0;
     const overtimeRate =
       overtimeHours > 0 ? (dto.overtimeRate ?? getJobOvertimeRate(job)) : 0;
+    const doubleTimeHours =
+      dto.entryType === LaborEntryType.Hours ? dto.doubleTimeHours || 0 : 0;
+    const doubleTimeRate =
+      doubleTimeHours > 0
+        ? (dto.doubleTimeRate ?? getJobDoubleTimeRate(job))
+        : 0;
+    const perDiemDays = dto.perDiemDays || 0;
+    const perDiemRate =
+      perDiemDays > 0 ? (dto.perDiemRate ?? Number(job.perDiemRate || 0)) : 0;
 
     if (!(rate > 0) && dto.quantity > 0) {
       throw new ServiceError(
         ERRORS.LABOR_RATE_MISSING,
         dto.entryType === LaborEntryType.Days
           ? 'Set a day rate on the job or enter a rate.'
-          : 'Set an hourly rate on the job or enter a rate.',
+          : dto.entryType === LaborEntryType.Weeks
+            ? 'Set a week rate on the job or enter a rate.'
+            : 'Set an hourly rate on the job or enter a rate.',
       );
     }
     return {
@@ -303,6 +337,10 @@ export class JobsService {
       overtimeHours,
       rate,
       overtimeRate,
+      doubleTimeHours,
+      doubleTimeRate,
+      perDiemDays,
+      perDiemRate,
       description: dto.description ?? null,
     };
   }

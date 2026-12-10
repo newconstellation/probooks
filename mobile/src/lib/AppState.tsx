@@ -1,3 +1,4 @@
+import type { ThemeSetting } from "../components/theme";
 import React, {
   createContext,
   useCallback,
@@ -53,6 +54,11 @@ interface AppContextValue {
   setTimer: (timer: TimerState | null) => Promise<void>;
   overtimeAfter: number;
   setOvertimeAfter: (hours: number) => Promise<void>;
+  /** Hours in a day after which time is double time; 0 when off. */
+  doubleTimeAfter: number;
+  setDoubleTimeAfter: (hours: number) => Promise<void>;
+  themeSetting: ThemeSetting;
+  setThemeSetting: (setting: ThemeSetting) => Promise<void>;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -76,6 +82,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [version, setVersion] = useState(0);
   const [timer, setTimerState] = useState<TimerState | null>(null);
   const [overtimeAfter, setOvertimeAfterState] = useState(8);
+  const [doubleTimeAfter, setDoubleTimeAfterState] = useState(0);
+  const [themeSetting, setThemeSettingState] = useState<ThemeSetting>("system");
   const syncingRef = useRef(false);
   const sessionRef = useRef<Session | null>(null);
   const businessIdRef = useRef(businessId);
@@ -105,6 +113,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setTimerState(await db.getJsonSetting<TimerState>("timer"));
       const ot = Number(await db.getSetting("overtimeAfter"));
       if (ot > 0) setOvertimeAfterState(ot);
+      const dt = Number(await db.getSetting("doubleTimeAfter"));
+      if (dt > 0) setDoubleTimeAfterState(dt);
+      const theme = await db.getSetting("theme");
+      if (theme === "light" || theme === "dark") setThemeSettingState(theme);
       const state = await Network.getNetworkStateAsync().catch(() => null);
       if (state)
         setOnline(
@@ -253,6 +265,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     await db.setSetting("overtimeAfter", String(hours));
   }, []);
 
+  const setDoubleTimeAfter = useCallback(async (hours: number) => {
+    setDoubleTimeAfterState(hours);
+    await db.setSetting("doubleTimeAfter", String(hours));
+  }, []);
+
+  const setThemeSetting = useCallback(async (setting: ThemeSetting) => {
+    setThemeSettingState(setting);
+    await db.setSetting("theme", setting);
+  }, []);
+
   const value: AppContextValue = {
     ready,
     session,
@@ -275,6 +297,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setTimer,
     overtimeAfter,
     setOvertimeAfter,
+    doubleTimeAfter,
+    setDoubleTimeAfter,
+    themeSetting,
+    setThemeSetting,
   };
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

@@ -160,6 +160,28 @@ export function JobFormDialog({
               />
             </FormGroup>
           </Row>
+          <Row>
+            <FormGroup label="Week rate" labelFor="job-week-rate">
+              <InputGroup
+                id="job-week-rate"
+                inputMode="decimal"
+                leftIcon="dollar"
+                placeholder="0.00"
+                value={values.weekRate}
+                onChange={set('weekRate')}
+              />
+            </FormGroup>
+            <FormGroup label="Per diem (per day)" labelFor="job-per-diem-rate">
+              <InputGroup
+                id="job-per-diem-rate"
+                inputMode="decimal"
+                leftIcon="dollar"
+                placeholder="0.00"
+                value={values.perDiemRate}
+                onChange={set('perDiemRate')}
+              />
+            </FormGroup>
+          </Row>
           <FormGroup>
             <Switch
               checked={values.overtimeBillable}
@@ -183,6 +205,26 @@ export function JobFormDialog({
                 placeholder={overtimePlaceholder}
                 value={values.overtimeRate}
                 onChange={set('overtimeRate')}
+              />
+            </FormGroup>
+          )}
+          {values.overtimeBillable && (
+            <FormGroup
+              label="Double time rate"
+              labelFor="job-double-time-rate"
+              helperText="Leave empty to bill 2× the hourly rate."
+            >
+              <InputGroup
+                id="job-double-time-rate"
+                inputMode="decimal"
+                leftIcon="dollar"
+                placeholder={
+                  hourly
+                    ? `${formatMoney(hourly * 2)} (2× hourly)`
+                    : '2× the hourly rate'
+                }
+                value={values.doubleTimeRate}
+                onChange={set('doubleTimeRate')}
               />
             </FormGroup>
           )}

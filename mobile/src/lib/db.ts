@@ -126,6 +126,17 @@ const MIGRATIONS: string[] = [
     createdAt TEXT NOT NULL
   );
   `,
+  `
+  ALTER TABLE jobs ADD COLUMN weekRate REAL;
+  ALTER TABLE jobs ADD COLUMN perDiemRate REAL;
+  ALTER TABLE jobs ADD COLUMN doubleTimeRate REAL;
+  ALTER TABLE time_entries ADD COLUMN doubleTimeHours REAL NOT NULL DEFAULT 0;
+  ALTER TABLE time_entries ADD COLUMN doubleTimeRate REAL;
+  ALTER TABLE time_entries ADD COLUMN perDiemDays REAL NOT NULL DEFAULT 0;
+  ALTER TABLE time_entries ADD COLUMN perDiemRate REAL;
+  ALTER TABLE time_entries ADD COLUMN startTime TEXT;
+  ALTER TABLE time_entries ADD COLUMN endTime TEXT;
+  `,
 ];
 
 let dbPromise: Promise<SQLite.SQLiteDatabase> | null = null;

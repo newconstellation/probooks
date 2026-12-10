@@ -2,6 +2,8 @@ import { LaborEntryType } from './constants';
 import {
   buildLaborInvoiceLines,
   formatDateSpan,
+  getJobDoubleTimeRate,
+  getJobEntryRate,
   getJobOvertimeRate,
   sumLaborAmount,
 } from './utils';
@@ -106,5 +108,57 @@ describe('formatDateSpan', () => {
     expect(formatDateSpan(['2026-12-30', '2027-01-02'])).toBe(
       'Dec 30, 2026 – Jan 2, 2027',
     );
+  });
+});
+
+describe('double time, weeks and per diem', () => {
+  it('defaults double time to 2x the hourly rate', () => {
+    expect(
+      getJobDoubleTimeRate({ hourlyRate: 85, overtimeBillable: true }),
+    ).toBe(170);
+    expect(
+      getJobDoubleTimeRate({ hourlyRate: 85, overtimeBillable: false }),
+    ).toBe(0);
+  });
+
+  it('uses the week rate for week entries', () => {
+    expect(getJobEntryRate({ weekRate: 3000 }, LaborEntryType.Weeks)).toBe(
+      3000,
+    );
+  });
+
+  it('bills double time, weeks and per diem on their own lines', () => {
+    const entries = [
+      {
+        date: '2026-12-01',
+        entryType: LaborEntryType.Hours,
+        quantity: 8,
+        overtimeHours: 4,
+        rate: 85,
+        overtimeRate: 127.5,
+        doubleTimeHours: 2,
+        doubleTimeRate: 170,
+        perDiemDays: 1,
+        perDiemRate: 60,
+      },
+      {
+        date: '2026-12-08',
+        entryType: LaborEntryType.Weeks,
+        quantity: 1,
+        rate: 3000,
+        perDiemDays: 5,
+        perDiemRate: 60,
+      },
+    ];
+    const lines = buildLaborInvoiceLines(entries);
+    expect(lines.map((l) => [l.kind, l.quantity, l.rate])).toEqual([
+      ['hours', 8, 85],
+      ['overtime', 4, 127.5],
+      ['double_time', 2, 170],
+      ['weeks', 1, 3000],
+      ['per_diem', 6, 60],
+    ]);
+    expect(lines[4].description).toMatch(/^Per diem, 6 days/);
+    expect(sumLaborAmount(entries)).toBe(680 + 510 + 340 + 60 + 3000 + 300);
   });
 });

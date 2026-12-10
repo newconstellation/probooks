@@ -144,7 +144,10 @@ test("job summaries add labor and receipts", () => {
   assert.deepEqual(s, {
     hours: 8,
     overtime: 1,
+    doubleTime: 0,
     days: 1,
+    weeks: 0,
+    perDiemDays: 0,
     laborAmount: 1360,
     expensesAmount: 25.5,
     total: 1385.5,
@@ -182,4 +185,56 @@ test("weeks start on Monday", () => {
   assert.equal(startOfWeek("2026-12-10"), "2026-12-07");
   assert.equal(startOfWeek("2026-12-07"), "2026-12-07");
   assert.equal(addDays("2026-12-31", 1), "2027-01-01");
+});
+
+test("splitHours puts time past the thresholds into overtime and double time", async () => {
+  const { splitHours } = await import("../labor.ts");
+  assert.deepEqual(splitHours(14, true, 8, 12), {
+    regular: 8,
+    overtime: 4,
+    doubleTime: 2,
+  });
+  assert.deepEqual(splitHours(14, true, 8, 0), {
+    regular: 8,
+    overtime: 6,
+    doubleTime: 0,
+  });
+  assert.deepEqual(splitHours(14, false, 8, 12), {
+    regular: 14,
+    overtime: 0,
+    doubleTime: 0,
+  });
+});
+
+test("week entries, double time and per diem bill at the job's rates", async () => {
+  const { getEntryAmount, hoursBetweenTimes, describeEntry } =
+    await import("../labor.ts");
+  const rates = {
+    hourlyRate: 80,
+    weekRate: 3000,
+    perDiemRate: 60,
+    overtimeBillable: true,
+  };
+  assert.equal(
+    getEntryAmount({ entryType: "weeks", quantity: 1, perDiemDays: 5 }, rates),
+    3300,
+  );
+  assert.equal(
+    getEntryAmount(
+      { entryType: "hours", quantity: 8, overtimeHours: 4, doubleTimeHours: 2 },
+      rates,
+    ),
+    640 + 480 + 320,
+  );
+  assert.equal(hoursBetweenTimes("22:00", "02:30"), 4.5);
+  assert.equal(
+    describeEntry({
+      entryType: "hours",
+      quantity: 8,
+      overtimeHours: 4,
+      doubleTimeHours: 2,
+      perDiemDays: 1,
+    }),
+    "8 hrs + 4 OT + 2 DT + per diem",
+  );
 });

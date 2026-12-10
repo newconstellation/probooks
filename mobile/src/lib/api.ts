@@ -65,6 +65,9 @@ export interface ServerJob {
   dayRate: number | null;
   overtimeBillable: boolean;
   overtimeRate: number | null;
+  weekRate?: number | null;
+  perDiemRate?: number | null;
+  doubleTimeRate?: number | null;
   notes?: string | null;
 }
 
@@ -72,11 +75,15 @@ export interface ServerLaborEntry {
   id: number;
   projectId: number;
   date: string;
-  entryType: "hours" | "days";
+  entryType: "hours" | "days" | "weeks";
   quantity: number | string;
   overtimeHours: number | string;
   rate: number | string;
   overtimeRate: number | string;
+  doubleTimeHours?: number | string | null;
+  doubleTimeRate?: number | string | null;
+  perDiemDays?: number | string | null;
+  perDiemRate?: number | string | null;
   description?: string | null;
   invoiceId?: number | null;
   clientRef?: string | null;
@@ -283,6 +290,9 @@ export class ProBooksApi {
     dayRate: number | null;
     overtimeBillable: boolean;
     overtimeRate: number | null;
+    weekRate: number | null;
+    perDiemRate: number | null;
+    doubleTimeRate: number | null;
     notes?: string | null;
   }) {
     return this.request<ServerJob>("POST", "/jobs", job);
@@ -377,11 +387,15 @@ export class ProBooksApi {
 
 export interface LaborEntryBody {
   date: string;
-  entryType: "hours" | "days";
+  entryType: "hours" | "days" | "weeks";
   quantity: number;
   overtimeHours?: number;
   rate?: number;
   overtimeRate?: number;
+  doubleTimeHours?: number;
+  doubleTimeRate?: number;
+  perDiemDays?: number;
+  perDiemRate?: number;
   description?: string | null;
 }
 

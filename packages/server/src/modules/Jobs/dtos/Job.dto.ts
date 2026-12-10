@@ -70,6 +70,30 @@ export class CommandJobDto {
   overtimeRate?: number | null;
 
   @IsOptional()
+  @ToNumber()
+  @IsNumber()
+  @Min(0)
+  @ApiProperty({ description: 'Billable rate per week', required: false })
+  weekRate?: number | null;
+
+  @IsOptional()
+  @ToNumber()
+  @IsNumber()
+  @Min(0)
+  @ApiProperty({ description: 'Per diem rate per day', required: false })
+  perDiemRate?: number | null;
+
+  @IsOptional()
+  @ToNumber()
+  @IsNumber()
+  @Min(0)
+  @ApiProperty({
+    description: 'Double time rate per hour. Defaults to 2x the hourly rate.',
+    required: false,
+  })
+  doubleTimeRate?: number | null;
+
+  @IsOptional()
   @IsDateString()
   @ApiProperty({ required: false })
   deadline?: string | null;
@@ -109,7 +133,9 @@ export class CommandLaborEntryDto {
   @ToNumber()
   @IsNumber()
   @Min(0)
-  @ApiProperty({ description: 'Regular hours, or days for a day-rate entry' })
+  @ApiProperty({
+    description: 'Regular hours, or days/weeks for a day or week rate entry',
+  })
   quantity: number;
 
   @IsOptional()
@@ -138,6 +164,40 @@ export class CommandLaborEntryDto {
     required: false,
   })
   overtimeRate?: number;
+
+  @IsOptional()
+  @ToNumber()
+  @IsNumber()
+  @Min(0)
+  @ApiProperty({ description: 'Double time hours', required: false })
+  doubleTimeHours?: number;
+
+  @IsOptional()
+  @ToNumber()
+  @IsNumber()
+  @Min(0)
+  @ApiProperty({
+    description: "Double time rate. Defaults to the job's double time rate.",
+    required: false,
+  })
+  doubleTimeRate?: number;
+
+  @IsOptional()
+  @ToNumber()
+  @IsNumber()
+  @Min(0)
+  @ApiProperty({ description: 'Per diem days', required: false })
+  perDiemDays?: number;
+
+  @IsOptional()
+  @ToNumber()
+  @IsNumber()
+  @Min(0)
+  @ApiProperty({
+    description: "Per diem rate. Defaults to the job's per diem rate.",
+    required: false,
+  })
+  perDiemRate?: number;
 
   @IsOptional()
   @IsString()

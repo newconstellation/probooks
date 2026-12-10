@@ -17,7 +17,7 @@ import * as db from "../lib/db";
 import { formatShortDate } from "../lib/dates";
 import { formatQuantity } from "../lib/labor";
 import { formatMoney } from "../lib/money";
-import { summarizeJobs } from "../lib/summary";
+import { describeSummary, summarizeJobs } from "../lib/summary";
 
 /**
  * Bills everything unbilled on a job: on a new draft invoice, or added to an
@@ -85,9 +85,8 @@ export default function BillJobScreen() {
           {formatMoney(summary?.total || 0, business.currency)}
         </Text>
         <Text style={styles.rowSubtitle}>
-          {formatQuantity(summary?.hours || 0)} hrs,{" "}
-          {formatQuantity(summary?.overtime || 0)} overtime,{" "}
-          {formatQuantity(summary?.days || 0)} days, and{" "}
+          {[...describeSummary(summary), ""].join(", ")}
+          {describeSummary(summary).length ? "and " : ""}
           {formatMoney(summary?.expensesAmount || 0, business.currency)} of
           receipts to bill back.
         </Text>

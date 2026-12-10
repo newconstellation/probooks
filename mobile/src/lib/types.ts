@@ -54,6 +54,9 @@ export interface Job {
   dayRate: number | null;
   overtimeBillable: number; // 0 | 1
   overtimeRate: number | null;
+  weekRate: number | null;
+  perDiemRate: number | null;
+  doubleTimeRate: number | null;
   notes: string | null;
   syncStatus: SyncStatus;
   error: string | null;
@@ -69,6 +72,13 @@ export interface TimeEntry {
   overtimeHours: number;
   rate: number | null;
   overtimeRate: number | null;
+  doubleTimeHours: number;
+  doubleTimeRate: number | null;
+  perDiemDays: number;
+  perDiemRate: number | null;
+  /** Start and end time of day ("HH:mm"), kept on the phone only. */
+  startTime: string | null;
+  endTime: string | null;
   description: string | null;
   /** '' = bill later, 'new' = a new invoice, or an invoice's server id. */
   billTo: string;

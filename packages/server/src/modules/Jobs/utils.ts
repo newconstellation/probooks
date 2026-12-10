@@ -1,11 +1,18 @@
 import * as moment from 'moment';
-import { DEFAULT_OVERTIME_MULTIPLIER, LaborEntryType } from './constants';
+import {
+  DEFAULT_DOUBLE_TIME_MULTIPLIER,
+  DEFAULT_OVERTIME_MULTIPLIER,
+  LaborEntryType,
+} from './constants';
 
 export interface JobRates {
   hourlyRate?: number | null;
   dayRate?: number | null;
   overtimeBillable?: boolean;
   overtimeRate?: number | null;
+  weekRate?: number | null;
+  perDiemRate?: number | null;
+  doubleTimeRate?: number | null;
 }
 
 /**
@@ -21,12 +28,30 @@ export function getJobOvertimeRate(job: JobRates): number {
 }
 
 /**
+ * The double time rate of a job: its own, or 2x the hourly rate. Zero when
+ * overtime is not billed on the job.
+ */
+export function getJobDoubleTimeRate(job: JobRates): number {
+  if (!job.overtimeBillable) return 0;
+  if (job.doubleTimeRate !== null && job.doubleTimeRate !== undefined) {
+    return Number(job.doubleTimeRate);
+  }
+  return roundMoney(
+    Number(job.hourlyRate || 0) * DEFAULT_DOUBLE_TIME_MULTIPLIER,
+  );
+}
+
+/**
  * The default rate of a labor entry on the given job.
  */
 export function getJobEntryRate(job: JobRates, type: LaborEntryType): number {
-  return Number(
-    (type === LaborEntryType.Days ? job.dayRate : job.hourlyRate) || 0,
-  );
+  const rate =
+    type === LaborEntryType.Days
+      ? job.dayRate
+      : type === LaborEntryType.Weeks
+        ? job.weekRate
+        : job.hourlyRate;
+  return Number(rate || 0);
 }
 
 export function roundMoney(value: number): number {
@@ -40,10 +65,14 @@ export interface LaborEntryLike {
   overtimeHours?: number | string | null;
   rate: number | string;
   overtimeRate?: number | string | null;
+  doubleTimeHours?: number | string | null;
+  doubleTimeRate?: number | string | null;
+  perDiemDays?: number | string | null;
+  perDiemRate?: number | string | null;
 }
 
 export interface InvoiceLaborLine {
-  kind: 'hours' | 'overtime' | 'days';
+  kind: 'hours' | 'overtime' | 'double_time' | 'days' | 'weeks' | 'per_diem';
   quantity: number;
   rate: number;
   description: string;
@@ -97,7 +126,12 @@ export function buildLaborInvoiceLines(
     groups.set(key, group);
   };
   entries.forEach((entry) => {
-    const kind = entry.entryType === LaborEntryType.Days ? 'days' : 'hours';
+    const kind =
+      entry.entryType === LaborEntryType.Days
+        ? 'days'
+        : entry.entryType === LaborEntryType.Weeks
+          ? 'weeks'
+          : 'hours';
     add(kind, Number(entry.rate), Number(entry.quantity), entry.date);
     add(
       'overtime',
@@ -105,15 +139,40 @@ export function buildLaborInvoiceLines(
       Number(entry.overtimeHours || 0),
       entry.date,
     );
+    add(
+      'double_time',
+      Number(entry.doubleTimeRate || 0),
+      Number(entry.doubleTimeHours || 0),
+      entry.date,
+    );
+    add(
+      'per_diem',
+      Number(entry.perDiemRate || 0),
+      Number(entry.perDiemDays || 0),
+      entry.date,
+    );
   });
-  const order = { hours: 0, overtime: 1, days: 2 };
-  const labels = {
+  const order = {
+    hours: 0,
+    overtime: 1,
+    double_time: 2,
+    days: 3,
+    weeks: 4,
+    per_diem: 5,
+  };
+  const labels: Record<InvoiceLaborLine['kind'], (q: number) => string> = {
     hours: (q: number) =>
       `Labor, ${formatQuantity(q)} ${q === 1 ? 'hour' : 'hours'}`,
     overtime: (q: number) =>
       `Overtime, ${formatQuantity(q)} ${q === 1 ? 'hour' : 'hours'}`,
+    double_time: (q: number) =>
+      `Double time, ${formatQuantity(q)} ${q === 1 ? 'hour' : 'hours'}`,
     days: (q: number) =>
       `Labor, ${formatQuantity(q)} ${q === 1 ? 'day' : 'days'}`,
+    weeks: (q: number) =>
+      `Labor, ${formatQuantity(q)} ${q === 1 ? 'week' : 'weeks'}`,
+    per_diem: (q: number) =>
+      `Per diem, ${formatQuantity(q)} ${q === 1 ? 'day' : 'days'}`,
   };
   return [...groups.values()]
     .sort((a, b) => order[a.kind] - order[b.kind] || a.rate - b.rate)
@@ -137,7 +196,9 @@ export function sumLaborAmount(entries: LaborEntryLike[]): number {
       (sum, e) =>
         sum +
         Number(e.quantity) * Number(e.rate) +
-        Number(e.overtimeHours || 0) * Number(e.overtimeRate || 0),
+        Number(e.overtimeHours || 0) * Number(e.overtimeRate || 0) +
+        Number(e.doubleTimeHours || 0) * Number(e.doubleTimeRate || 0) +
+        Number(e.perDiemDays || 0) * Number(e.perDiemRate || 0),
       0,
     ),
   );

@@ -10,8 +10,11 @@ export interface JobFormValues {
   clientId: string;
   hourlyRate: string;
   dayRate: string;
+  weekRate: string;
+  perDiemRate: string;
   overtimeBillable: boolean;
   overtimeRate: string;
+  doubleTimeRate: string;
   notes: string;
   status: 'active' | 'completed';
 }
@@ -21,8 +24,11 @@ export const emptyJobForm = (clientId = ''): JobFormValues => ({
   clientId,
   hourlyRate: '',
   dayRate: '',
+  weekRate: '',
+  perDiemRate: '',
   overtimeBillable: false,
   overtimeRate: '',
+  doubleTimeRate: '',
   notes: '',
   status: 'active',
 });
@@ -35,8 +41,11 @@ export function jobToForm(job: Job): JobFormValues {
     clientId: String(job.clientId),
     hourlyRate: str(job.hourlyRate),
     dayRate: str(job.dayRate),
+    weekRate: str(job.weekRate),
+    perDiemRate: str(job.perDiemRate),
     overtimeBillable: job.overtimeBillable,
     overtimeRate: str(job.overtimeRate),
+    doubleTimeRate: str(job.doubleTimeRate),
     notes: job.notes || '',
     status: job.status,
   };
@@ -58,9 +67,10 @@ export function validateJobForm(values: JobFormValues): string | null {
   if (!values.clientId) return 'Pick the client.';
   if (
     parseNumber(values.hourlyRate) === null &&
-    parseNumber(values.dayRate) === null
+    parseNumber(values.dayRate) === null &&
+    parseNumber(values.weekRate) === null
   )
-    return 'Enter an hourly rate, a day rate, or both.';
+    return 'Enter an hourly, day or week rate.';
   return null;
 }
 
@@ -70,9 +80,14 @@ export function jobFormToRequest(values: JobFormValues) {
     clientId: Number(values.clientId),
     hourlyRate: parseNumber(values.hourlyRate),
     dayRate: parseNumber(values.dayRate),
+    weekRate: parseNumber(values.weekRate),
+    perDiemRate: parseNumber(values.perDiemRate),
     overtimeBillable: values.overtimeBillable,
     overtimeRate: values.overtimeBillable
       ? parseNumber(values.overtimeRate)
+      : null,
+    doubleTimeRate: values.overtimeBillable
+      ? parseNumber(values.doubleTimeRate)
       : null,
     notes: values.notes.trim() || null,
     status: values.status,
@@ -132,11 +147,22 @@ const plural = (n: number, one: string, many: string) =>
 export function describeLabor(entry: JobLaborEntry): string {
   const quantity = Number(entry.quantity);
   const overtime = Number(entry.overtimeHours);
-  if (entry.entryType === 'days') return plural(quantity, 'day', 'days');
+  const doubleTime = Number(entry.doubleTimeHours || 0);
+  const perDiem = Number(entry.perDiemDays || 0);
+  const pd = perDiem > 0 ? `${plural(perDiem, 'day', 'days')} per diem` : '';
+  if (entry.entryType === 'days' || entry.entryType === 'weeks') {
+    const base =
+      entry.entryType === 'days'
+        ? plural(quantity, 'day', 'days')
+        : plural(quantity, 'week', 'weeks');
+    return [quantity > 0 ? base : '', pd].filter(Boolean).join(' + ');
+  }
   const base = quantity > 0 ? plural(quantity, 'hour', 'hours') : '';
   const ot =
     overtime > 0 ? `${plural(overtime, 'hour', 'hours')} overtime` : '';
-  return [base, ot].filter(Boolean).join(' + ');
+  const dt =
+    doubleTime > 0 ? `${plural(doubleTime, 'hour', 'hours')} double time` : '';
+  return [base, ot, dt, pd].filter(Boolean).join(' + ');
 }
 
 export function describeRates(
@@ -146,10 +172,15 @@ export function describeRates(
   const parts: string[] = [];
   if (job.hourlyRate) parts.push(`${formatMoney(job.hourlyRate)}/hr`);
   if (job.dayRate) parts.push(`${formatMoney(job.dayRate)}/day`);
+  if (job.weekRate) parts.push(`${formatMoney(job.weekRate)}/week`);
+  if (job.perDiemRate)
+    parts.push(`Per diem ${formatMoney(job.perDiemRate)}/day`);
   parts.push(
     job.overtimeBillable
       ? `Overtime ${formatMoney(job.effectiveOvertimeRate)}/hr`
       : 'No overtime billing',
   );
+  if (job.overtimeBillable && job.effectiveDoubleTimeRate)
+    parts.push(`Double time ${formatMoney(job.effectiveDoubleTimeRate)}/hr`);
   return parts.join(' · ');
 }
