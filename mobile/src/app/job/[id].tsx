@@ -22,11 +22,13 @@ import {
   describeEntry,
   formatQuantity,
   getEntryAmount,
+  getJobDoubleTimeRate,
   getJobOvertimeRate,
+  jobRates,
 } from "../../lib/labor";
 import { formatMoney } from "../../lib/money";
 import { getReceiptTagOption } from "../../lib/receiptTags";
-import { summarizeJobs } from "../../lib/summary";
+import { describeSummary, summarizeJobs } from "../../lib/summary";
 
 export default function JobScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -46,14 +48,7 @@ export default function JobScreen() {
     [business.id],
   );
 
-  const rates = job
-    ? {
-        hourlyRate: job.hourlyRate,
-        dayRate: job.dayRate,
-        overtimeBillable: !!job.overtimeBillable,
-        overtimeRate: job.overtimeRate,
-      }
-    : {};
+  const rates = jobRates(job);
   const summary = useMemo(() => {
     if (!job) return null;
     return (
@@ -73,9 +68,18 @@ export default function JobScreen() {
       ? `${formatMoney(job.hourlyRate, business.currency)}/hr`
       : null,
     job.dayRate ? `${formatMoney(job.dayRate, business.currency)}/day` : null,
+    job.weekRate
+      ? `${formatMoney(job.weekRate, business.currency)}/week`
+      : null,
+    job.perDiemRate
+      ? `Per diem ${formatMoney(job.perDiemRate, business.currency)}`
+      : null,
     job.overtimeBillable
       ? `OT ${formatMoney(getJobOvertimeRate(rates), business.currency)}/hr`
       : "No overtime",
+    job.overtimeBillable
+      ? `DT ${formatMoney(getJobDoubleTimeRate(rates), business.currency)}/hr`
+      : null,
   ].filter(Boolean);
 
   return (
@@ -123,10 +127,11 @@ export default function JobScreen() {
               {formatMoney(summary?.total || 0, business.currency)}
             </Text>
             <Text style={styles.rowSubtitle}>
-              {formatQuantity(summary?.hours || 0)} hrs ·{" "}
-              {formatQuantity(summary?.overtime || 0)} OT ·{" "}
-              {formatQuantity(summary?.days || 0)} days ·{" "}
-              {formatMoney(summary?.expensesAmount || 0, business.currency)}{" "}
+              {[...describeSummary(summary), ""].join(" · ")}
+              {formatMoney(
+                summary?.expensesAmount || 0,
+                business.currency,
+              )}{" "}
               expenses
             </Text>
           </View>

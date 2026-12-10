@@ -12,6 +12,8 @@ import {
   Screen,
   Segmented,
   SelectField,
+  TimeField,
+  ToggleRow,
   styles,
 } from "../components/ui";
 import { useApp, useLoad } from "../lib/AppState";
@@ -20,8 +22,12 @@ import { formatShortDate, todayISO } from "../lib/dates";
 import {
   formatQuantity,
   getEntryAmount,
+  getJobDoubleTimeRate,
   getJobEntryRate,
   getJobOvertimeRate,
+  hoursBetweenTimes,
+  jobRates,
+  splitHours,
   type EntryType,
 } from "../lib/labor";
 import { formatMoney, parseOptionalNumber } from "../lib/money";
@@ -35,9 +41,13 @@ export default function HoursEditScreen() {
     jobId?: string;
     quantity?: string;
     overtime?: string;
+    doubleTime?: string;
+    startTime?: string;
+    endTime?: string;
     fromTimer?: string;
   }>();
-  const { business, changed, setTimer } = useApp();
+  const { business, changed, setTimer, overtimeAfter, doubleTimeAfter } =
+    useApp();
   const jobs = useLoad(() => db.listJobs(business.id), [business.id]);
 
   const [existing, setExisting] = useState<TimeEntry | null>(null);
@@ -48,8 +58,18 @@ export default function HoursEditScreen() {
   const [overtime, setOvertime] = useState(
     params.overtime && params.overtime !== "0" ? params.overtime : "",
   );
+  const [doubleTime, setDoubleTime] = useState(
+    params.doubleTime && params.doubleTime !== "0" ? params.doubleTime : "",
+  );
+  const [startTime, setStartTime] = useState(params.startTime || "");
+  const [endTime, setEndTime] = useState(params.endTime || "");
   const [rate, setRate] = useState("");
+  const [rateTouched, setRateTouched] = useState(false);
   const [overtimeRate, setOvertimeRate] = useState("");
+  const [doubleTimeRate, setDoubleTimeRate] = useState("");
+  const [perDiem, setPerDiem] = useState(false);
+  const [perDiemDays, setPerDiemDays] = useState("1");
+  const [perDiemRate, setPerDiemRate] = useState("");
   const [description, setDescription] = useState("");
   const [billChoice, setBillChoice] = useState<BillChoice>("later");
   const [invoiceId, setInvoiceId] = useState("");
@@ -71,6 +91,18 @@ export default function HoursEditScreen() {
       setOvertimeRate(
         e.overtimeRate && e.overtimeHours ? String(e.overtimeRate) : "",
       );
+      setDoubleTime(e.doubleTimeHours ? formatQuantity(e.doubleTimeHours) : "");
+      setDoubleTimeRate(
+        e.doubleTimeRate && e.doubleTimeHours ? String(e.doubleTimeRate) : "",
+      );
+      setPerDiem(e.perDiemDays > 0);
+      setPerDiemDays(e.perDiemDays > 0 ? formatQuantity(e.perDiemDays) : "1");
+      setPerDiemRate(
+        e.perDiemRate && e.perDiemDays ? String(e.perDiemRate) : "",
+      );
+      setStartTime(e.startTime || "");
+      setEndTime(e.endTime || "");
+      setRateTouched(true);
       setDescription(e.description || "");
       setBillChoice(e.billTo === "new" ? "new" : e.billTo ? "open" : "later");
       setInvoiceId(e.billTo && e.billTo !== "new" ? e.billTo : "");
@@ -95,53 +127,124 @@ export default function HoursEditScreen() {
   );
 
   const billed = !!existing?.invoiceServerId;
-  const jobRates = {
-    hourlyRate: job?.hourlyRate,
-    dayRate: job?.dayRate,
-    overtimeBillable: !!job?.overtimeBillable,
-    overtimeRate: job?.overtimeRate,
+  const rates = jobRates(job);
+
+  // A new entry starts with the job's rate filled in, and a day or week
+  // starts at 1. Picking another job or type refills them until the rate
+  // is typed over.
+  useEffect(() => {
+    if (!job || rateTouched) return;
+    const jobRate = getJobEntryRate(rates, entryType);
+    setRate(jobRate ? String(jobRate) : "");
+  }, [job?.id, entryType]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!job || perDiemRate) return;
+    if (job.perDiemRate) setPerDiemRate(String(job.perDiemRate));
+  }, [job?.id, perDiem]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const changeType = (type: EntryType) => {
+    setEntryType(type);
+    if (type !== "hours") {
+      setQuantity("1");
+      setOvertime("");
+      setDoubleTime("");
+    } else if (startTime && endTime) {
+      applyTimes(startTime, endTime);
+    } else {
+      setQuantity("");
+    }
+    if (!rateTouched || type !== entryType) {
+      const jobRate = getJobEntryRate(rates, type);
+      setRate(jobRate ? String(jobRate) : "");
+      setRateTouched(false);
+    }
   };
+
+  // Start and end times fill in the hours, split into overtime and double
+  // time by the thresholds in Settings.
+  const applyTimes = (start: string, end: string) => {
+    if (!start || !end) return;
+    const total = hoursBetweenTimes(start, end);
+    const split = splitHours(
+      total,
+      !!job?.overtimeBillable,
+      overtimeAfter,
+      doubleTimeAfter,
+    );
+    setQuantity(formatQuantity(split.regular));
+    setOvertime(split.overtime ? formatQuantity(split.overtime) : "");
+    setDoubleTime(split.doubleTime ? formatQuantity(split.doubleTime) : "");
+  };
+  const changeStart = (value: string) => {
+    setStartTime(value);
+    applyTimes(value, endTime);
+  };
+  const changeEnd = (value: string) => {
+    setEndTime(value);
+    applyTimes(startTime, value);
+  };
+
+  const hourly = entryType === "hours";
   const q = parseOptionalNumber(quantity);
-  const ot = entryType === "hours" ? parseOptionalNumber(overtime) : 0;
+  const ot = hourly ? parseOptionalNumber(overtime) : 0;
+  const dt = hourly ? parseOptionalNumber(doubleTime) : 0;
   const r = parseOptionalNumber(rate);
   const otr = parseOptionalNumber(overtimeRate);
+  const dtr = parseOptionalNumber(doubleTimeRate);
+  const pdd = perDiem ? parseOptionalNumber(perDiemDays) : 0;
+  const pdr = parseOptionalNumber(perDiemRate);
+  const clean = (v: number | null) =>
+    v === null || Number.isNaN(v) ? null : v;
   const amount = getEntryAmount(
     {
       entryType,
       quantity: Number(q) || 0,
       overtimeHours: Number(ot) || 0,
-      rate: r === null || Number.isNaN(r) ? null : r,
-      overtimeRate: otr === null || Number.isNaN(otr) ? null : otr,
+      rate: clean(r),
+      overtimeRate: clean(otr),
+      doubleTimeHours: Number(dt) || 0,
+      doubleTimeRate: clean(dtr),
+      perDiemDays: Number(pdd) || 0,
+      perDiemRate: clean(pdr),
     },
-    jobRates,
+    rates,
   );
-  const defaultRate = job ? getJobEntryRate(jobRates, entryType) : 0;
-  const defaultOtRate = job ? getJobOvertimeRate(jobRates) : 0;
+  const defaultRate = job ? getJobEntryRate(rates, entryType) : 0;
+  const defaultOtRate = job ? getJobOvertimeRate(rates) : 0;
+  const defaultDtRate = job ? getJobDoubleTimeRate(rates) : 0;
+  const showDoubleTime =
+    hourly && (doubleTimeAfter > 0 || Number(dt) > 0 || !!job?.doubleTimeRate);
+  const typeLabel =
+    entryType === "days" ? "day" : entryType === "weeks" ? "week" : "hourly";
   const invoice = openInvoices?.find((i) => String(i.serverId) === invoiceId);
 
   const save = async () => {
     if (!job) return setError("Pick a job.");
-    if (
-      Number.isNaN(q) ||
-      Number.isNaN(ot) ||
-      Number.isNaN(r) ||
-      Number.isNaN(otr)
-    ) {
+    if ([q, ot, dt, r, otr, dtr, pdd, pdr].some((v) => Number.isNaN(v))) {
       return setError("Check the numbers: only digits and a decimal point.");
     }
-    if (!(Number(q) > 0) && !(Number(ot) > 0)) {
+    if (
+      !(Number(q) > 0) &&
+      !(Number(ot) > 0) &&
+      !(Number(dt) > 0) &&
+      !(Number(pdd) > 0)
+    ) {
       return setError(
         entryType === "days"
           ? "Enter the days worked."
-          : "Enter the hours worked.",
+          : entryType === "weeks"
+            ? "Enter the weeks worked."
+            : "Enter the hours worked.",
       );
     }
-    if (!(r ?? defaultRate)) {
+    if (Number(q) > 0 && !(r ?? defaultRate)) {
       return setError(
-        entryType === "days"
-          ? "This job has no day rate. Enter a rate, or add one to the job."
-          : "This job has no hourly rate. Enter a rate, or add one to the job.",
+        `This job has no ${typeLabel} rate. Enter a rate, or add one to the job.`,
       );
+    }
+    if (Number(pdd) > 0 && !(pdr ?? job.perDiemRate)) {
+      return setError("Enter the per diem rate, or add one to the job.");
     }
     if (billChoice === "open" && !invoiceId)
       return setError("Pick the invoice.");
@@ -154,9 +257,15 @@ export default function HoursEditScreen() {
       date,
       entryType,
       quantity: Number(q) || 0,
-      overtimeHours: entryType === "hours" ? Number(ot) || 0 : 0,
+      overtimeHours: hourly ? Number(ot) || 0 : 0,
       rate: r,
-      overtimeRate: entryType === "hours" && Number(ot) > 0 ? otr : null,
+      overtimeRate: hourly && Number(ot) > 0 ? otr : null,
+      doubleTimeHours: hourly ? Number(dt) || 0 : 0,
+      doubleTimeRate: hourly && Number(dt) > 0 ? dtr : null,
+      perDiemDays: Number(pdd) || 0,
+      perDiemRate: Number(pdd) > 0 ? pdr : null,
+      startTime: hourly && startTime ? startTime : null,
+      endTime: hourly && endTime ? endTime : null,
       description: description.trim() || null,
       billTo:
         billChoice === "new" ? "new" : billChoice === "open" ? invoiceId : "",
@@ -208,23 +317,64 @@ export default function HoursEditScreen() {
       <DateField label="Date" value={date} onChange={setDate} />
       <Segmented
         value={entryType}
-        onChange={setEntryType}
+        onChange={(t) => !billed && changeType(t)}
         options={[
           { value: "hours", label: "Hourly" },
-          { value: "days", label: "Day rate" },
+          { value: "days", label: "Day" },
+          { value: "weeks", label: "Week" },
         ]}
       />
+      {hourly ? (
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <TimeField
+              label="Start"
+              value={startTime}
+              onChange={changeStart}
+              disabled={billed}
+            />
+          </View>
+          <View style={{ flex: 1 }}>
+            <TimeField
+              label="End"
+              value={endTime}
+              onChange={changeEnd}
+              disabled={billed}
+            />
+          </View>
+        </View>
+      ) : null}
       <View style={{ flexDirection: "row", gap: 12 }}>
         <Field
           style={{ flex: 1 }}
-          label={entryType === "days" ? "Days" : "Hours"}
+          label={
+            entryType === "days"
+              ? "Days"
+              : entryType === "weeks"
+                ? "Weeks"
+                : "Hours"
+          }
           value={quantity}
           onChangeText={setQuantity}
           keyboardType="decimal-pad"
-          placeholder={entryType === "days" ? "1" : "8"}
+          placeholder={hourly ? "8" : "1"}
           editable={!billed}
         />
-        {entryType === "hours" ? (
+        <Field
+          style={{ flex: 1 }}
+          label={`${typeLabel[0].toUpperCase()}${typeLabel.slice(1)} rate`}
+          value={rate}
+          onChangeText={(v) => {
+            setRate(v);
+            setRateTouched(true);
+          }}
+          keyboardType="decimal-pad"
+          placeholder={defaultRate ? String(defaultRate) : "Rate"}
+          editable={!billed}
+        />
+      </View>
+      {hourly ? (
+        <View style={{ flexDirection: "row", gap: 12 }}>
           <Field
             style={{ flex: 1 }}
             label="Overtime hours"
@@ -234,42 +384,92 @@ export default function HoursEditScreen() {
             placeholder="0"
             editable={!billed}
           />
-        ) : null}
-      </View>
-      {entryType === "hours" &&
-      Number(ot) > 0 &&
-      job &&
-      !job.overtimeBillable &&
-      !otr ? (
-        <Banner
-          tone="warning"
-          text="This job doesn't bill overtime. Enter an overtime rate to bill it anyway."
-        />
+          {Number(ot) > 0 ? (
+            <Field
+              style={{ flex: 1 }}
+              label="Overtime rate"
+              value={overtimeRate}
+              onChangeText={setOvertimeRate}
+              keyboardType="decimal-pad"
+              placeholder={defaultOtRate ? String(defaultOtRate) : "Rate"}
+              hint={defaultOtRate ? "Blank uses the job rate" : undefined}
+              editable={!billed}
+            />
+          ) : (
+            <View style={{ flex: 1 }} />
+          )}
+        </View>
       ) : null}
-      <View style={{ flexDirection: "row", gap: 12 }}>
-        <Field
-          style={{ flex: 1 }}
-          label={entryType === "days" ? "Day rate" : "Hourly rate"}
-          value={rate}
-          onChangeText={setRate}
-          keyboardType="decimal-pad"
-          placeholder={defaultRate ? String(defaultRate) : "Rate"}
-          hint={defaultRate ? "Blank uses the job rate" : undefined}
-          editable={!billed}
-        />
-        {entryType === "hours" && Number(ot) > 0 ? (
+      {showDoubleTime ? (
+        <View style={{ flexDirection: "row", gap: 12 }}>
           <Field
             style={{ flex: 1 }}
-            label="Overtime rate"
-            value={overtimeRate}
-            onChangeText={setOvertimeRate}
+            label="Double time hours"
+            value={doubleTime}
+            onChangeText={setDoubleTime}
             keyboardType="decimal-pad"
-            placeholder={defaultOtRate ? String(defaultOtRate) : "Rate"}
-            hint={defaultOtRate ? "Blank uses the job rate" : undefined}
+            placeholder="0"
             editable={!billed}
           />
-        ) : null}
-      </View>
+          {Number(dt) > 0 ? (
+            <Field
+              style={{ flex: 1 }}
+              label="Double time rate"
+              value={doubleTimeRate}
+              onChangeText={setDoubleTimeRate}
+              keyboardType="decimal-pad"
+              placeholder={defaultDtRate ? String(defaultDtRate) : "Rate"}
+              hint={defaultDtRate ? "Blank uses the job rate" : undefined}
+              editable={!billed}
+            />
+          ) : (
+            <View style={{ flex: 1 }} />
+          )}
+        </View>
+      ) : null}
+      {hourly &&
+      (Number(ot) > 0 || Number(dt) > 0) &&
+      job &&
+      !job.overtimeBillable &&
+      !otr &&
+      !dtr ? (
+        <Banner
+          tone="warning"
+          text="This job doesn't bill overtime. Enter a rate to bill it anyway."
+        />
+      ) : null}
+      <ToggleRow
+        label="Per diem"
+        hint={
+          job?.perDiemRate
+            ? `${formatMoney(job.perDiemRate, business.currency)} a day on this job`
+            : "A daily allowance billed with this work"
+        }
+        value={perDiem}
+        onChange={(v) => !billed && setPerDiem(v)}
+      />
+      {perDiem ? (
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <Field
+            style={{ flex: 1 }}
+            label="Per diem days"
+            value={perDiemDays}
+            onChangeText={setPerDiemDays}
+            keyboardType="decimal-pad"
+            placeholder="1"
+            editable={!billed}
+          />
+          <Field
+            style={{ flex: 1 }}
+            label="Per diem rate"
+            value={perDiemRate}
+            onChangeText={setPerDiemRate}
+            keyboardType="decimal-pad"
+            placeholder="0.00"
+            editable={!billed}
+          />
+        </View>
+      ) : null}
       <Field
         label="Notes"
         value={description}
@@ -331,7 +531,11 @@ export default function HoursEditScreen() {
       </Card>
 
       {!billed ? (
-        <Button title="Save hours" icon="checkmark" onPress={save} />
+        <Button
+          title={existing ? "Update" : "Save hours"}
+          icon="checkmark"
+          onPress={save}
+        />
       ) : null}
       {existing && !billed ? (
         <Button

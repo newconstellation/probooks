@@ -4,6 +4,9 @@ export const LABOR_INCOME_ACCOUNT_SLUG = 'sales-of-service-income';
 /** Overtime is billed at this multiple of the hourly rate unless a job sets its own. */
 export const DEFAULT_OVERTIME_MULTIPLIER = 1.5;
 
+/** Double time is billed at this multiple of the hourly rate unless a job sets its own. */
+export const DEFAULT_DOUBLE_TIME_MULTIPLIER = 2;
+
 export enum JobStatus {
   Active = 'active',
   Completed = 'completed',
@@ -13,6 +16,7 @@ export const JOB_STATUSES = Object.values(JobStatus);
 export enum LaborEntryType {
   Hours = 'hours',
   Days = 'days',
+  Weeks = 'weeks',
 }
 export const LABOR_ENTRY_TYPES = Object.values(LaborEntryType);
 

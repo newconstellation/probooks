@@ -1,10 +1,36 @@
 import React from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, View, useColorScheme } from "react-native";
 import { Stack } from "expo-router/stack";
 import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AppProvider, useApp } from "../lib/AppState";
-import { colors } from "../components/theme";
+import {
+  applyColorScheme,
+  colorScheme,
+  colors,
+  resolveColorScheme,
+} from "../components/theme";
+import { refreshStyles } from "../components/ui";
+
+/**
+ * Applies the light or dark palette before anything renders, and remounts
+ * the screens when it changes so every style picks up the new colors.
+ */
+function Themed() {
+  const { themeSetting } = useApp();
+  const system = useColorScheme();
+  const scheme = resolveColorScheme(themeSetting, system);
+  if (scheme !== colorScheme) {
+    applyColorScheme(scheme);
+    refreshStyles();
+  }
+  return (
+    <React.Fragment key={scheme}>
+      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <Navigator />
+    </React.Fragment>
+  );
+}
 
 function Navigator() {
   const { ready } = useApp();
@@ -56,8 +82,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AppProvider>
-        <StatusBar style="dark" />
-        <Navigator />
+        <Themed />
       </AppProvider>
     </SafeAreaProvider>
   );

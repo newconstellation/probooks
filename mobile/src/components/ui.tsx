@@ -18,7 +18,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import DateTimePicker from "@react-native-community/datetimepicker";
-import { colors, radius, space } from "./theme";
+import { colorScheme, colors, radius, space } from "./theme";
 import { formatDay, fromISODate, toISODate } from "../lib/dates";
 import type { SyncStatus } from "../lib/types";
 
@@ -144,7 +144,7 @@ export function Button({
   style?: StyleProp<ViewStyle>;
 }) {
   const palette = {
-    primary: { bg: colors.primary, fg: "#FFFFFF" },
+    primary: { bg: colors.primary, fg: colors.onPrimary },
     secondary: { bg: colors.primarySoft, fg: colors.primary },
     ghost: { bg: "transparent", fg: colors.primary },
     danger: { bg: colors.dangerSoft, fg: colors.danger },
@@ -253,6 +253,7 @@ export function DateField({
           value={fromISODate(value)}
           mode="date"
           display="compact"
+          themeVariant={colorScheme}
           onChange={(_, date) => date && onChange(toISODate(date))}
         />
       </View>
@@ -276,6 +277,104 @@ export function DateField({
         />
       ) : null}
     </>
+  );
+}
+
+/** "14:30" to a Date today at that time. */
+function timeToDate(value: string): Date {
+  const [h, m] = value.split(":").map(Number);
+  const d = new Date();
+  d.setHours(h || 0, m || 0, 0, 0);
+  return d;
+}
+
+function dateToTime(d: Date): string {
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+}
+
+/** "2:30 PM" */
+export function formatTime(value: string): string {
+  return timeToDate(value).toLocaleTimeString([], {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+/** The time now, rounded to the quarter hour, as "HH:mm". */
+export function nowRoundedTime(): string {
+  const d = new Date();
+  d.setMinutes(Math.round(d.getMinutes() / 15) * 15, 0, 0);
+  return dateToTime(d);
+}
+
+/**
+ * An optional time of day ("HH:mm", or "" when not set).
+ */
+export function TimeField({
+  label,
+  value,
+  onChange,
+  disabled,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  if (!value) {
+    return (
+      <Pressable
+        disabled={disabled}
+        onPress={() => onChange(nowRoundedTime())}
+        style={[styles.field, styles.inlineField]}
+      >
+        <Text style={[styles.label, { marginBottom: 0 }]}>{label}</Text>
+        <Text style={{ color: colors.primary, fontWeight: "600" }}>Add</Text>
+      </Pressable>
+    );
+  }
+  return (
+    <View style={[styles.field, styles.inlineField]}>
+      <Text style={[styles.label, { marginBottom: 0, flex: 1 }]}>{label}</Text>
+      {Platform.OS === "ios" ? (
+        <DateTimePicker
+          value={timeToDate(value)}
+          mode="time"
+          display="compact"
+          minuteInterval={5}
+          themeVariant={colorScheme}
+          disabled={disabled}
+          onChange={(_, d) => d && onChange(dateToTime(d))}
+        />
+      ) : (
+        <Pressable disabled={disabled} onPress={() => setOpen(true)}>
+          <Text style={{ color: colors.text, fontWeight: "600" }}>
+            {formatTime(value)}
+          </Text>
+        </Pressable>
+      )}
+      {!disabled ? (
+        <Pressable
+          onPress={() => onChange("")}
+          hitSlop={10}
+          style={{ marginLeft: space.sm }}
+          accessibilityLabel={`Clear ${label}`}
+        >
+          <Ionicons name="close-circle" size={20} color={colors.faint} />
+        </Pressable>
+      ) : null}
+      {open ? (
+        <DateTimePicker
+          value={timeToDate(value)}
+          mode="time"
+          onChange={(_, d) => {
+            setOpen(false);
+            if (d) onChange(dateToTime(d));
+          }}
+        />
+      ) : null}
+    </View>
   );
 }
 
@@ -412,7 +511,7 @@ export function Pill({
   icon?: IconName;
 }) {
   const palette = {
-    neutral: { bg: "#EEF2F7", fg: colors.muted },
+    neutral: { bg: colors.neutralSoft, fg: colors.muted },
     success: { bg: colors.successSoft, fg: colors.success },
     warning: { bg: colors.warningSoft, fg: colors.warning },
     danger: { bg: colors.dangerSoft, fg: colors.danger },
@@ -629,180 +728,196 @@ export function PickerModal({
   );
 }
 
-export const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: space.lg, paddingBottom: 48 },
-  header: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    marginBottom: space.lg,
-    marginTop: space.sm,
-  },
-  subtitleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginBottom: 2,
-  },
-  subtitle: { color: colors.primary, fontSize: 15, fontWeight: "600" },
-  title: {
-    fontSize: 32,
-    fontWeight: "800",
-    color: colors.text,
-    letterSpacing: -0.5,
-  },
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    padding: space.lg,
-    marginBottom: space.md,
-    shadowColor: "#0F172A",
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 1,
-  },
-  sectionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: space.md,
-    marginBottom: space.sm,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: colors.muted,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-  },
-  button: {
-    minHeight: 52,
-    borderRadius: radius.md,
-    paddingHorizontal: space.lg,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space.sm,
-  },
-  buttonText: { fontSize: 17, fontWeight: "700" },
-  field: { marginBottom: space.lg },
-  inlineField: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: colors.muted,
-    marginBottom: 6,
-  },
-  hint: { fontSize: 13, color: colors.muted, marginTop: 4 },
-  input: {
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    paddingVertical: 13,
-    fontSize: 17,
-    color: colors.text,
-  },
-  selectInput: { flexDirection: "row", alignItems: "center" },
-  segmented: {
-    flexDirection: "row",
-    backgroundColor: "#E9EDF3",
-    borderRadius: radius.md,
-    padding: 3,
-    marginBottom: space.lg,
-  },
-  segment: {
-    flex: 1,
-    paddingVertical: 10,
-    borderRadius: 11,
-    alignItems: "center",
-  },
-  segmentActive: {
-    backgroundColor: colors.card,
-    shadowColor: "#0F172A",
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-  },
-  segmentText: { fontSize: 15, fontWeight: "600", color: colors.muted },
-  segmentTextActive: { color: colors.text },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: space.md,
-    gap: space.md,
-  },
-  rowIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  rowTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
-  rowSubtitle: { fontSize: 13, color: colors.muted, marginTop: 2 },
-  rowRight: { fontSize: 16, fontWeight: "700", color: colors.text },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  pill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radius.pill,
-    alignSelf: "flex-start",
-  },
-  pillText: { fontSize: 12, fontWeight: "700" },
-  empty: {
-    alignItems: "center",
-    paddingVertical: 40,
-    paddingHorizontal: space.lg,
-  },
-  emptyIcon: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
-    backgroundColor: colors.primarySoft,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: space.md,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: colors.text,
-    textAlign: "center",
-  },
-  emptyBody: {
-    fontSize: 15,
-    color: colors.muted,
-    textAlign: "center",
-    marginTop: 6,
-    lineHeight: 21,
-  },
-  banner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.sm,
-    padding: space.md,
-    borderRadius: radius.md,
-    marginBottom: space.md,
-  },
-  bannerText: { flex: 1, fontSize: 14, fontWeight: "600" },
-  bannerAction: { fontSize: 14, fontWeight: "800" },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    padding: space.lg,
-  },
-  modalTitle: { fontSize: 20, fontWeight: "800", color: colors.text },
-  modalClose: { fontSize: 17, fontWeight: "600", color: colors.primary },
-  pickRow: { flexDirection: "row", alignItems: "center", paddingVertical: 14 },
-});
+function makeStyles() {
+  return StyleSheet.create({
+    screen: { flex: 1, backgroundColor: colors.background },
+    content: { padding: space.lg, paddingBottom: 48 },
+    header: {
+      flexDirection: "row",
+      alignItems: "flex-end",
+      marginBottom: space.lg,
+      marginTop: space.sm,
+    },
+    subtitleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      marginBottom: 2,
+    },
+    subtitle: { color: colors.primary, fontSize: 15, fontWeight: "600" },
+    title: {
+      fontSize: 32,
+      fontWeight: "800",
+      color: colors.text,
+      letterSpacing: -0.5,
+    },
+    card: {
+      backgroundColor: colors.card,
+      borderRadius: radius.lg,
+      padding: space.lg,
+      marginBottom: space.md,
+      shadowColor: colors.shadow,
+      shadowOpacity: 0.05,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 1,
+    },
+    sectionRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      marginTop: space.md,
+      marginBottom: space.sm,
+    },
+    sectionTitle: {
+      fontSize: 13,
+      fontWeight: "700",
+      color: colors.muted,
+      textTransform: "uppercase",
+      letterSpacing: 0.6,
+    },
+    button: {
+      minHeight: 52,
+      borderRadius: radius.md,
+      paddingHorizontal: space.lg,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: space.sm,
+    },
+    buttonText: { fontSize: 17, fontWeight: "700" },
+    field: { marginBottom: space.lg },
+    inlineField: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    label: {
+      fontSize: 14,
+      fontWeight: "600",
+      color: colors.muted,
+      marginBottom: 6,
+    },
+    hint: { fontSize: 13, color: colors.muted, marginTop: 4 },
+    input: {
+      backgroundColor: colors.card,
+      borderWidth: 1,
+      borderColor: colors.border,
+      borderRadius: radius.md,
+      paddingHorizontal: space.md,
+      paddingVertical: 13,
+      fontSize: 17,
+      color: colors.text,
+    },
+    selectInput: { flexDirection: "row", alignItems: "center" },
+    segmented: {
+      flexDirection: "row",
+      backgroundColor: colors.segment,
+      borderRadius: radius.md,
+      padding: 3,
+      marginBottom: space.lg,
+    },
+    segment: {
+      flex: 1,
+      paddingVertical: 10,
+      borderRadius: 11,
+      alignItems: "center",
+    },
+    segmentActive: {
+      backgroundColor: colors.card,
+      shadowColor: colors.shadow,
+      shadowOpacity: 0.08,
+      shadowRadius: 4,
+      shadowOffset: { width: 0, height: 1 },
+    },
+    segmentText: { fontSize: 15, fontWeight: "600", color: colors.muted },
+    segmentTextActive: { color: colors.text },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: space.md,
+      gap: space.md,
+    },
+    rowIcon: {
+      width: 38,
+      height: 38,
+      borderRadius: 12,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    rowTitle: { fontSize: 16, fontWeight: "600", color: colors.text },
+    rowSubtitle: { fontSize: 13, color: colors.muted, marginTop: 2 },
+    rowRight: { fontSize: 16, fontWeight: "700", color: colors.text },
+    divider: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: colors.border,
+    },
+    pill: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 3,
+      borderRadius: radius.pill,
+      alignSelf: "flex-start",
+    },
+    pillText: { fontSize: 12, fontWeight: "700" },
+    empty: {
+      alignItems: "center",
+      paddingVertical: 40,
+      paddingHorizontal: space.lg,
+    },
+    emptyIcon: {
+      width: 64,
+      height: 64,
+      borderRadius: 20,
+      backgroundColor: colors.primarySoft,
+      alignItems: "center",
+      justifyContent: "center",
+      marginBottom: space.md,
+    },
+    emptyTitle: {
+      fontSize: 18,
+      fontWeight: "700",
+      color: colors.text,
+      textAlign: "center",
+    },
+    emptyBody: {
+      fontSize: 15,
+      color: colors.muted,
+      textAlign: "center",
+      marginTop: 6,
+      lineHeight: 21,
+    },
+    banner: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: space.sm,
+      padding: space.md,
+      borderRadius: radius.md,
+      marginBottom: space.md,
+    },
+    bannerText: { flex: 1, fontSize: 14, fontWeight: "600" },
+    bannerAction: { fontSize: 14, fontWeight: "800" },
+    modalHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      padding: space.lg,
+    },
+    modalTitle: { fontSize: 20, fontWeight: "800", color: colors.text },
+    modalClose: { fontSize: 17, fontWeight: "600", color: colors.primary },
+    pickRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 14,
+    },
+  });
+}
+
+/** Shared styles; rebuilt in place when the color scheme changes. */
+export const styles = makeStyles();
+
+export function refreshStyles() {
+  Object.assign(styles, makeStyles());
+}

@@ -13,7 +13,10 @@ import {
 } from "../components/ui";
 import { useApp, useLoad } from "../lib/AppState";
 import * as db from "../lib/db";
-import { DEFAULT_OVERTIME_MULTIPLIER } from "../lib/labor";
+import {
+  DEFAULT_DOUBLE_TIME_MULTIPLIER,
+  DEFAULT_OVERTIME_MULTIPLIER,
+} from "../lib/labor";
 import { parseOptionalNumber } from "../lib/money";
 import type { Job } from "../lib/types";
 
@@ -32,6 +35,9 @@ export default function JobEditScreen() {
   const [dayRate, setDayRate] = useState("");
   const [overtimeBillable, setOvertimeBillable] = useState(false);
   const [overtimeRate, setOvertimeRate] = useState("");
+  const [weekRate, setWeekRate] = useState("");
+  const [perDiemRate, setPerDiemRate] = useState("");
+  const [doubleTimeRate, setDoubleTimeRate] = useState("");
   const [notes, setNotes] = useState("");
   const [status, setStatus] = useState<"active" | "completed">("active");
   const [picking, setPicking] = useState(false);
@@ -50,6 +56,11 @@ export default function JobEditScreen() {
       setOvertimeRate(
         job.overtimeRate !== null ? String(job.overtimeRate) : "",
       );
+      const str = (v: number | null | undefined) =>
+        v === null || v === undefined ? "" : String(v);
+      setWeekRate(str(job.weekRate));
+      setPerDiemRate(str(job.perDiemRate));
+      setDoubleTimeRate(str(job.doubleTimeRate));
       setNotes(job.notes || "");
       setStatus(job.status);
     });
@@ -61,15 +72,22 @@ export default function JobEditScreen() {
     hourly && !Number.isNaN(hourly)
       ? `${Math.round(hourly * DEFAULT_OVERTIME_MULTIPLIER * 100) / 100} (1.5x)`
       : "1.5x hourly";
+  const dtPlaceholder =
+    hourly && !Number.isNaN(hourly)
+      ? `${Math.round(hourly * DEFAULT_DOUBLE_TIME_MULTIPLIER * 100) / 100} (2x)`
+      : "2x hourly";
 
   const save = async () => {
     const day = parseOptionalNumber(dayRate);
     const ot = parseOptionalNumber(overtimeRate);
+    const week = parseOptionalNumber(weekRate);
+    const perDiem = parseOptionalNumber(perDiemRate);
+    const dt = parseOptionalNumber(doubleTimeRate);
     if (!clientId) return setError("Pick the client.");
     if (clientId === NEW_CLIENT && !newClientName.trim())
       return setError("Enter the client's name.");
     if (!name.trim()) return setError("Name the job.");
-    if (Number.isNaN(hourly) || Number.isNaN(day) || Number.isNaN(ot)) {
+    if ([hourly, day, ot, week, perDiem, dt].some((v) => Number.isNaN(v))) {
       return setError("Check the rates: only digits and a decimal point.");
     }
     let finalClientId = clientId;
@@ -88,6 +106,9 @@ export default function JobEditScreen() {
       dayRate: day,
       overtimeBillable: overtimeBillable ? 1 : 0,
       overtimeRate: overtimeBillable ? ot : null,
+      weekRate: week,
+      perDiemRate: perDiem,
+      doubleTimeRate: overtimeBillable ? dt : null,
       notes: notes.trim() || null,
       syncStatus: existing?.serverId ? "dirty" : "pending",
       error: null,
@@ -143,6 +164,24 @@ export default function JobEditScreen() {
           placeholder="0.00"
         />
       </View>
+      <View style={{ flexDirection: "row", gap: 12 }}>
+        <Field
+          style={{ flex: 1 }}
+          label="Week rate"
+          value={weekRate}
+          onChangeText={setWeekRate}
+          keyboardType="decimal-pad"
+          placeholder="0.00"
+        />
+        <Field
+          style={{ flex: 1 }}
+          label="Per diem (a day)"
+          value={perDiemRate}
+          onChangeText={setPerDiemRate}
+          keyboardType="decimal-pad"
+          placeholder="0.00"
+        />
+      </View>
       <ToggleRow
         label="Bill overtime"
         hint="Overtime hours bill at the overtime rate."
@@ -157,6 +196,16 @@ export default function JobEditScreen() {
           keyboardType="decimal-pad"
           placeholder={otPlaceholder}
           hint="Leave blank for 1.5x the hourly rate."
+        />
+      ) : null}
+      {overtimeBillable ? (
+        <Field
+          label="Double time rate"
+          value={doubleTimeRate}
+          onChangeText={setDoubleTimeRate}
+          keyboardType="decimal-pad"
+          placeholder={dtPlaceholder}
+          hint="Leave blank for 2x the hourly rate."
         />
       ) : null}
       <Field

@@ -28,7 +28,12 @@ import { useApp, useLoad } from "../lib/AppState";
 import * as db from "../lib/db";
 import { formatShortDate, todayISO } from "../lib/dates";
 import { formatMoney, parseAmount } from "../lib/money";
-import { storeReceiptPhoto, takeReceiptPhoto } from "../lib/photos";
+import {
+  isScannerAvailable,
+  scanReceipt,
+  storeReceiptPhoto,
+  takeReceiptPhoto,
+} from "../lib/photos";
 import {
   CATEGORY_ACCOUNT_TYPES,
   getReceiptTagOption,
@@ -128,9 +133,12 @@ export default function ReceiptNewScreen() {
     }
   };
 
-  const addPhoto = async (source: "camera" | "library") => {
+  const addPhoto = async (source: "scan" | "camera" | "library") => {
     try {
-      const uri = await takeReceiptPhoto(source);
+      const uri =
+        source === "scan"
+          ? await scanReceipt()
+          : await takeReceiptPhoto(source);
       if (uri) setPhoto(uri);
     } catch (err) {
       Alert.alert(
@@ -141,7 +149,9 @@ export default function ReceiptNewScreen() {
   };
 
   const choosePhoto = () => {
-    if (Platform.OS === "ios") {
+    if (isScannerAvailable()) {
+      addPhoto("scan");
+    } else if (Platform.OS === "ios") {
       ActionSheetIOS.showActionSheetWithOptions(
         {
           options: ["Take photo", "Choose from library", "Cancel"],
@@ -220,16 +230,14 @@ export default function ReceiptNewScreen() {
           backgroundColor: photo ? "#000" : colors.primarySoft,
           borderWidth: photo ? 0 : 2,
           borderStyle: "dashed",
-          borderColor: "#B7CCF5",
+          borderColor: colors.primarySoftBorder,
           alignItems: "center",
           justifyContent: "center",
           overflow: "hidden",
           marginBottom: 16,
         }}
         accessibilityRole="button"
-        accessibilityLabel={
-          photo ? "Retake photo" : "Take a photo of the receipt"
-        }
+        accessibilityLabel={photo ? "Scan again" : "Scan the receipt"}
       >
         {photo ? (
           <Image
@@ -239,7 +247,7 @@ export default function ReceiptNewScreen() {
           />
         ) : (
           <>
-            <Icon name="camera" size={40} color={colors.primary} />
+            <Icon name="scan" size={40} color={colors.primary} />
             <Text
               style={{
                 color: colors.primary,
@@ -248,11 +256,33 @@ export default function ReceiptNewScreen() {
                 marginTop: 8,
               }}
             >
-              Take a photo of the receipt
+              Scan the receipt
             </Text>
           </>
         )}
       </Pressable>
+      {isScannerAvailable() ? (
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "center",
+            gap: 24,
+            marginTop: -6,
+            marginBottom: 16,
+          }}
+        >
+          <Pressable onPress={() => addPhoto("camera")} hitSlop={8}>
+            <Text style={{ color: colors.primary, fontWeight: "600" }}>
+              Plain photo
+            </Text>
+          </Pressable>
+          <Pressable onPress={() => addPhoto("library")} hitSlop={8}>
+            <Text style={{ color: colors.primary, fontWeight: "600" }}>
+              Choose from library
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <Text style={styles.label}>Total</Text>
       <TextInput
@@ -300,12 +330,12 @@ export default function ReceiptNewScreen() {
               <Icon
                 name={o.icon}
                 size={16}
-                color={active ? "#fff" : colors.primary}
+                color={active ? colors.onPrimary : colors.primary}
               />
               <Text
                 style={{
                   fontWeight: "600",
-                  color: active ? "#fff" : colors.text,
+                  color: active ? colors.onPrimary : colors.text,
                 }}
               >
                 {o.label}

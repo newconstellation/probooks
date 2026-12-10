@@ -128,7 +128,12 @@ export function JobPage() {
     job.unbilledHours > 0 && `${job.unbilledHours} hrs`,
     job.unbilledOvertimeHours > 0 &&
       `${job.unbilledOvertimeHours} hrs overtime`,
+    (job.unbilledDoubleTimeHours || 0) > 0 &&
+      `${job.unbilledDoubleTimeHours} hrs double time`,
     job.unbilledDays > 0 && `${job.unbilledDays} days`,
+    (job.unbilledWeeks || 0) > 0 && `${job.unbilledWeeks} weeks`,
+    (job.unbilledPerDiemDays || 0) > 0 &&
+      `${job.unbilledPerDiemDays} days per diem`,
   ]
     .filter(Boolean)
     .join(', ');

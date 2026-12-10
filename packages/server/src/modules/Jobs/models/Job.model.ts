@@ -18,6 +18,9 @@ export class Job extends TenantBaseModel {
   public dayRate?: number | null;
   public overtimeBillable!: boolean;
   public overtimeRate?: number | null;
+  public weekRate?: number | null;
+  public perDiemRate?: number | null;
+  public doubleTimeRate?: number | null;
   public notes?: string | null;
 
   public createdAt?: Date;

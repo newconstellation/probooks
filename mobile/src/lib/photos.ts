@@ -1,6 +1,24 @@
 import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { Directory, File, Paths } from "expo-file-system";
+import {
+  isScannerAvailable,
+  scanDocument,
+} from "../../modules/document-scanner";
+import { getSetting } from "./db";
+
+export { isScannerAvailable };
+
+/**
+ * Scans a receipt with Apple's document scanner: edges found, cropped,
+ * straightened, and (unless turned off in Settings) black and white.
+ * Returns the first page, or null when cancelled.
+ */
+export async function scanReceipt(): Promise<string | null> {
+  const color = (await getSetting("scanColor")) === "1";
+  const pages = await scanDocument(!color);
+  return pages[0] || null;
+}
 
 /**
  * Receipt photos are shrunk to a readable size and kept in the app's own

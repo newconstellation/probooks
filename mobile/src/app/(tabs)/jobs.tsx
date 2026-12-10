@@ -22,7 +22,7 @@ import { useApp, useLoad } from "../../lib/AppState";
 import * as db from "../../lib/db";
 import { formatQuantity } from "../../lib/labor";
 import { formatMoney } from "../../lib/money";
-import { summarizeJobs } from "../../lib/summary";
+import { describeSummary, summarizeJobs } from "../../lib/summary";
 
 export default function JobsScreen() {
   const { business } = useApp();
@@ -92,11 +92,7 @@ export default function JobsScreen() {
           <Card style={{ paddingVertical: 4 }}>
             {list.map((job, i) => {
               const s = summaries.get(job.id);
-              const parts = [
-                s?.hours ? `${formatQuantity(s.hours)} hrs` : null,
-                s?.overtime ? `${formatQuantity(s.overtime)} OT` : null,
-                s?.days ? `${formatQuantity(s.days)} days` : null,
-              ].filter(Boolean);
+              const parts = describeSummary(s);
               return (
                 <View key={job.id}>
                   {i > 0 ? <Divider /> : null}

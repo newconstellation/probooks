@@ -12,6 +12,8 @@ import {
   Row,
   Screen,
   SectionTitle,
+  Segmented,
+  ToggleRow,
   styles,
 } from "../../components/ui";
 import { useApp, useLoad } from "../../lib/AppState";
@@ -33,8 +35,16 @@ export default function SettingsScreen() {
     unsent,
     overtimeAfter,
     setOvertimeAfter,
+    doubleTimeAfter,
+    setDoubleTimeAfter,
+    themeSetting,
+    setThemeSetting,
     changed,
   } = useApp();
+  const [scanBlackAndWhite, setScanBlackAndWhite] = React.useState(true);
+  React.useEffect(() => {
+    db.getSetting("scanColor").then((v) => setScanBlackAndWhite(v !== "1"));
+  }, []);
   const localCount = useLoad(() => db.countRecords(LOCAL_BUSINESS_ID), []);
 
   const moveLocal = () => {
@@ -161,20 +171,65 @@ export default function SettingsScreen() {
         />
       </Card>
 
-      <SectionTitle>Timer</SectionTitle>
+      <SectionTitle>Overtime</SectionTitle>
       <Card>
-        <Field
-          label="Overtime starts after (hours in a day)"
-          defaultValue={String(overtimeAfter)}
-          keyboardType="decimal-pad"
-          onEndEditing={(e) => {
-            const value = Number(e.nativeEvent.text);
-            if (value > 0 && value <= 24) setOvertimeAfter(value);
+        <View style={{ flexDirection: "row", gap: 12 }}>
+          <Field
+            style={{ flex: 1, marginBottom: 0 }}
+            label="Overtime starts after"
+            defaultValue={String(overtimeAfter)}
+            keyboardType="decimal-pad"
+            onEndEditing={(e) => {
+              const value = Number(e.nativeEvent.text);
+              if (value > 0 && value <= 24) setOvertimeAfter(value);
+            }}
+            hint="Hours in a day (1.5x)"
+          />
+          <Field
+            style={{ flex: 1, marginBottom: 0 }}
+            label="Double time starts after"
+            defaultValue={doubleTimeAfter ? String(doubleTimeAfter) : ""}
+            placeholder="Off"
+            keyboardType="decimal-pad"
+            onEndEditing={(e) => {
+              const text = e.nativeEvent.text.trim();
+              const value = Number(text);
+              if (!text || value === 0) setDoubleTimeAfter(0);
+              else if (value > 0 && value <= 24) setDoubleTimeAfter(value);
+            }}
+            hint="Hours in a day (2x)"
+          />
+        </View>
+        <Text style={[styles.hint, { marginTop: 8 }]}>
+          Used to split the hours when you stop the timer or enter start and end
+          times, on jobs that bill overtime. You can change the split before
+          saving.
+        </Text>
+      </Card>
+
+      <SectionTitle>Receipts</SectionTitle>
+      <Card>
+        <ToggleRow
+          label="Scan in black and white"
+          hint="Crisp, high-contrast scans that are easy to read. Turn off to keep color."
+          value={scanBlackAndWhite}
+          onChange={async (v) => {
+            setScanBlackAndWhite(v);
+            await db.setSetting("scanColor", v ? "0" : "1");
           }}
-          hint="Used when you stop the timer on a job that bills overtime. You can change the split before saving."
-          style={{ marginBottom: 0 }}
         />
       </Card>
+
+      <SectionTitle>Appearance</SectionTitle>
+      <Segmented
+        value={themeSetting}
+        onChange={setThemeSetting}
+        options={[
+          { value: "system", label: "Automatic" },
+          { value: "light", label: "Light" },
+          { value: "dark", label: "Dark" },
+        ]}
+      />
 
       <Text style={[styles.hint, { textAlign: "center", marginTop: 16 }]}>
         ProBooks mobile {Constants.expoConfig?.version || ""}

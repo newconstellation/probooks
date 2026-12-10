@@ -122,6 +122,9 @@ function jobBody(job: Job, clientServerId: number) {
     dayRate: job.dayRate,
     overtimeBillable: !!job.overtimeBillable,
     overtimeRate: job.overtimeBillable ? job.overtimeRate : null,
+    weekRate: job.weekRate ?? null,
+    perDiemRate: job.perDiemRate ?? null,
+    doubleTimeRate: job.overtimeBillable ? (job.doubleTimeRate ?? null) : null,
     notes: job.notes,
   };
 }
@@ -187,6 +190,15 @@ async function pushTimeEntries(
       ...(entry.rate !== null ? { rate: entry.rate } : {}),
       ...(entry.overtimeRate !== null
         ? { overtimeRate: entry.overtimeRate }
+        : {}),
+      doubleTimeHours:
+        entry.entryType === "hours" ? entry.doubleTimeHours || 0 : 0,
+      ...(entry.doubleTimeRate !== null && entry.doubleTimeRate !== undefined
+        ? { doubleTimeRate: entry.doubleTimeRate }
+        : {}),
+      perDiemDays: entry.perDiemDays || 0,
+      ...(entry.perDiemRate !== null && entry.perDiemRate !== undefined
+        ? { perDiemRate: entry.perDiemRate }
         : {}),
       description: entry.description,
     };
@@ -449,6 +461,9 @@ async function pullClientsAndJobs(api: ProBooksApi, businessId: string) {
       dayRate: job.dayRate,
       overtimeBillable: job.overtimeBillable ? 1 : 0,
       overtimeRate: job.overtimeRate,
+      weekRate: job.weekRate ?? null,
+      perDiemRate: job.perDiemRate ?? null,
+      doubleTimeRate: job.doubleTimeRate ?? null,
       notes: job.notes ?? null,
       syncStatus: "synced",
       error: null,
@@ -474,6 +489,10 @@ function entryFromServer(entry: ServerLaborEntry) {
     overtimeHours: num(entry.overtimeHours),
     rate: num(entry.rate),
     overtimeRate: num(entry.overtimeRate),
+    doubleTimeHours: num(entry.doubleTimeHours),
+    doubleTimeRate: num(entry.doubleTimeRate),
+    perDiemDays: num(entry.perDiemDays),
+    perDiemRate: num(entry.perDiemRate),
     description: entry.description ?? null,
     invoiceServerId: entry.invoiceId ?? null,
   };
@@ -514,6 +533,8 @@ async function pullTimeEntries(api: ProBooksApi, businessId: string) {
         jobId: job.id,
         ...entryFromServer(entry),
         billTo: "",
+        startTime: null,
+        endTime: null,
         serverId: entry.id,
         syncStatus: "synced",
         error: null,
