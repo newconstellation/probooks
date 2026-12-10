@@ -64,7 +64,23 @@ One-time setup, done by the account owner:
    https://developer.apple.com/programs/enroll/
 2. A free Expo account: https://expo.dev/signup
 
-Then, from this folder:
+### From GitHub (no computer setup)
+
+The workflow `.github/workflows/probooks-mobile-testflight.yml` builds on
+Expo's servers and sends the build to TestFlight. It needs these repository
+secrets (GitHub > Settings > Secrets and variables > Actions):
+
+| Secret | Where it comes from |
+| --- | --- |
+| `EXPO_TOKEN` | expo.dev > Account settings > Access tokens |
+| `ASC_KEY_P8` | App Store Connect > Users and Access > Integrations > App Store Connect API: generate a key with Admin access and paste the whole downloaded `.p8` file |
+| `ASC_KEY_ID` | The Key ID beside that key |
+| `ASC_ISSUER_ID` | The Issuer ID above the keys list |
+| `APPLE_TEAM_ID` | developer.apple.com > Account > Membership details > Team ID |
+
+Then Actions > "ProBooks mobile to TestFlight" > Run workflow.
+
+### From a computer
 
 ```bash
 npx eas-cli@latest login
@@ -74,8 +90,10 @@ npx eas-cli@latest submit -p ios --latest
 ```
 
 `build` signs in to your Apple account once and creates the certificates for
-you. `submit` uploads the build to App Store Connect; after Apple processes it
-(about 10 to 30 minutes), open App Store Connect > TestFlight, add yourself as
-an internal tester, and install with the TestFlight app on the iPhone.
+you. `submit` uploads the build to App Store Connect.
+
+Either way, after Apple processes the build (about 10 to 30 minutes), open App
+Store Connect > TestFlight, add yourself as an internal tester, and install
+with the TestFlight app on the iPhone.
 
 The bundle id is `com.newconstellation.probooksmobile` (in `app.json`).
