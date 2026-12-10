@@ -151,6 +151,7 @@
     "build": "vite build",
     "start": "cross-env PORT=4173 vite preview",
     "typecheck": "tsc --noEmit",
+    "test:unit": "node --test 'src/**/*.test.ts'",
     "format": "prettier --write \"src/**/*.{ts,tsx,js,jsx,json,md}\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,js,jsx,json,md}\"",
     "lint": "eslint \"src/**/*.{ts,tsx,js,jsx}\" --fix",

@@ -545,6 +545,18 @@ export const getDashboardRoutes = () => [
     backLink: true,
   },
   {
+    path: `/expenses/bulk-receipts`,
+    component: lazy(() =>
+      import('@/containers/ReceiptCapture/bulk/BulkReceiptsPage').then((m) => ({
+        default: m.BulkReceiptsPage,
+      })),
+    ),
+    breadcrumb: 'Bulk receipts',
+    pageTitle: 'Bulk receipts',
+    sidebarExpand: false,
+    backLink: true,
+  },
+  {
     path: `/expenses/new`,
     component: lazy(() =>
       import('@/containers/Expenses/ExpenseForm/ExpenseFormPage').then((m) => ({

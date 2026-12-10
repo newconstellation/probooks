@@ -155,6 +155,12 @@ function ExpensesActionsBar({
             text={'Snap receipt'}
             onClick={() => history.push('/snap')}
           />
+          <Button
+            className={Classes.MINIMAL}
+            icon={<BlueprintIcon icon="multi-select" />}
+            text={'Bulk receipts'}
+            onClick={() => history.push('/expenses/bulk-receipts')}
+          />
         </Can>
         <AdvancedFilterPopover
           popoverProps={{ minimal: true }}
