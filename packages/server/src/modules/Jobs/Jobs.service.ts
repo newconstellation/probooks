@@ -301,7 +301,7 @@ export class JobsService {
     };
   }
 
-  private transformLaborDto(
+  public transformLaborDto(
     job: Job,
     dto: CreateLaborEntryDto | EditLaborEntryDto,
   ) {
@@ -345,7 +345,7 @@ export class JobsService {
     };
   }
 
-  private async getUnbilledLaborEntry(entryId: number) {
+  public async getLaborEntryOrThrow(entryId: number) {
     const entry = await this.laborModel().query().findById(entryId);
 
     if (!entry) {
@@ -354,6 +354,11 @@ export class JobsService {
         'The labor entry was not found.',
       );
     }
+    return entry;
+  }
+
+  private async getUnbilledLaborEntry(entryId: number) {
+    const entry = await this.getLaborEntryOrThrow(entryId);
     if (entry.invoiceId) {
       throw new ServiceError(
         ERRORS.LABOR_ENTRY_INVOICED,

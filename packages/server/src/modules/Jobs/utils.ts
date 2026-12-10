@@ -188,6 +188,39 @@ export function buildLaborInvoiceLines(
 }
 
 /**
+ * Whether an invoice line looks like one built by buildLaborInvoiceLines,
+ * like "Labor, 8 hours (Nov 3, 2026)". Lines typed by hand are left alone.
+ */
+export function isGeneratedLaborLine(description?: string | null): boolean {
+  return /^(Labor|Overtime|Double time|Per diem), [\d.]+ (hours?|days?|weeks?) \(.+\)$/.test(
+    (description || '').trim(),
+  );
+}
+
+/**
+ * Builds the labor lines of an invoice that holds labor from one or more
+ * jobs: each job's lines together, jobs in the order given.
+ */
+export function buildInvoiceLaborLinesByJob<
+  T extends LaborEntryLike & { projectId: number },
+>(entries: T[]): InvoiceLaborLine[] {
+  const jobOrder: number[] = [];
+  const byJob = new Map<number, T[]>();
+  for (const entry of entries) {
+    if (!byJob.has(entry.projectId)) {
+      jobOrder.push(entry.projectId);
+      byJob.set(entry.projectId, []);
+    }
+    byJob.get(entry.projectId)!.push(entry);
+  }
+  return jobOrder.flatMap((jobId) =>
+    buildLaborInvoiceLines(byJob.get(jobId)!).filter(
+      (line) => line.quantity * line.rate > 0,
+    ),
+  );
+}
+
+/**
  * Sums the billable amount of labor entries.
  */
 export function sumLaborAmount(entries: LaborEntryLike[]): number {

@@ -55,12 +55,15 @@ export class JobsController {
 
   @Put('labor/:entryId')
   @RequirePermission(CustomerAction.Edit, AbilitySubject.Customer)
-  @ApiOperation({ summary: 'Edit an unbilled labor entry.' })
+  @ApiOperation({
+    summary:
+      'Edit a labor entry. If it is on an invoice, that invoice is updated to match.',
+  })
   editLaborEntry(
     @Param('entryId', ParseIntPipe) entryId: number,
     @Body() dto: EditLaborEntryDto,
   ) {
-    return this.jobsService.editLaborEntry(entryId, dto);
+    return this.jobInvoicing.editLaborEntry(entryId, dto);
   }
 
   @Delete('labor/:entryId')

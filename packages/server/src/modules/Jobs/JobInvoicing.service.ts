@@ -19,7 +19,13 @@ import {
   LABOR_INCOME_ACCOUNT_SLUG,
   LABOR_ITEM_NAME,
 } from './constants';
-import { buildLaborInvoiceLines } from './utils';
+import {
+  buildInvoiceLaborLinesByJob,
+  buildLaborInvoiceLines,
+  isGeneratedLaborLine,
+} from './utils';
+import { EditLaborEntryDto } from './dtos/Job.dto';
+import { InvoiceLine } from '@/modules/ReimbursableExpenses/ReimbursableExpenseInvoicing.service';
 
 export interface InvoiceJobOptions {
   /** Add the lines to this open invoice instead of creating a new one. */
@@ -178,6 +184,59 @@ export class JobInvoicing {
   }
 
   /**
+   * Edits a labor entry. Unbilled entries are simply saved; an entry already
+   * on an invoice is saved and the invoice's labor lines are rebuilt from the
+   * labor billed on it, so dates, hours and totals stay in step. Lines typed
+   * by hand and expense lines are kept as they are.
+   */
+  public async editLaborEntry(entryId: number, dto: EditLaborEntryDto) {
+    const entry = await this.jobsService.getLaborEntryOrThrow(entryId);
+    if (!entry.invoiceId) {
+      return this.jobsService.editLaborEntry(entryId, dto);
+    }
+    const invoiceId = entry.invoiceId;
+    const invoice = await this.saleInvoiceModel().query().findById(invoiceId);
+    if (invoice?.writtenoffAt) {
+      throw new ServiceError(
+        ERRORS.LABOR_INVOICE_LOCKED,
+        'These hours are on an invoice that was written off, so they cannot be changed.',
+      );
+    }
+    const job = await this.jobsService.getJobOrThrow(entry.projectId);
+    const patch = this.jobsService.transformLaborDto(job, dto);
+    const laborItemId = await this.getOrCreateLaborItem();
+
+    return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      await this.laborModel().query(trx).findById(entryId).patch(patch);
+
+      if (invoice) {
+        const billed = await this.laborModel()
+          .query(trx)
+          .where('invoiceId', invoiceId)
+          .orderBy([
+            { column: 'date', order: 'asc' },
+            { column: 'id', order: 'asc' },
+          ]);
+        const laborLines: InvoiceLine[] = buildInvoiceLaborLinesByJob(
+          billed,
+        ).map((line) => ({
+          itemId: laborItemId,
+          rate: line.rate,
+          quantity: line.quantity,
+          description: line.description,
+        }));
+        await this.reimbursableInvoicing.rewriteInvoiceLines(
+          invoiceId,
+          (lines) => replaceLaborLines(lines, laborItemId, laborLines),
+          [],
+          trx,
+        );
+      }
+      return this.laborModel().query(trx).findById(entryId);
+    });
+  }
+
+  /**
    * Marks labor and expenses as billed on the given invoice.
    */
   private async markBilled(
@@ -278,4 +337,24 @@ export class JobInvoicing {
       active: true,
     });
   }
+}
+
+/**
+ * Swaps an invoice's generated labor lines for new ones, putting them where
+ * the first old labor line was. Other lines keep their order.
+ */
+export function replaceLaborLines(
+  lines: InvoiceLine[],
+  laborItemId: number,
+  laborLines: InvoiceLine[],
+): InvoiceLine[] {
+  const isLabor = (line: InvoiceLine) =>
+    line.itemId === laborItemId && isGeneratedLaborLine(line.description);
+  const firstLabor = lines.findIndex(isLabor);
+  const kept = lines.filter((line) => !isLabor(line));
+  const at =
+    firstLabor === -1
+      ? kept.length
+      : lines.slice(0, firstLabor).filter((line) => !isLabor(line)).length;
+  return [...kept.slice(0, at), ...laborLines, ...kept.slice(at)];
 }

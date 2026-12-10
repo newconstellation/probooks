@@ -21,6 +21,20 @@ import {
   REIMBURSED_INCOME_ACCOUNT_NAME,
 } from './constants';
 
+/** An invoice line as the invoice edit request takes it. */
+export interface InvoiceLine {
+  itemId: number;
+  rate: number;
+  quantity: number;
+  description?: string | null;
+  discount?: number;
+  discountType?: string;
+  taxRateId?: number | null;
+  warehouseId?: number | null;
+  batchId?: number | null;
+  batches?: Array<{ batchId: number; quantity: number }>;
+}
+
 type ItemEntryWithBatches = ItemEntry & {
   batches?: Array<{ batchId: number; quantity: number | string }>;
 };
@@ -184,6 +198,29 @@ export class ReimbursableExpenseInvoicing {
     attachmentKeys: string[] = [],
     trx?: Knex.Transaction,
   ): Promise<SaleInvoice> {
+    return this.rewriteInvoiceLines(
+      invoiceId,
+      (entries) => [...entries, ...lines],
+      attachmentKeys,
+      trx,
+    );
+  }
+
+  /**
+   * Rewrites an existing invoice's line items, keeping its numbers, settings
+   * and attachments. `transform` gets the current lines in order and returns
+   * the new ones; indexes are renumbered.
+   * @param {number} invoiceId - Sale invoice id.
+   * @param {Function} transform - Maps the current lines to the new lines.
+   * @param {string[]} attachmentKeys - File keys to add to the invoice.
+   * @param {Knex.Transaction} trx
+   */
+  public async rewriteInvoiceLines(
+    invoiceId: number,
+    transform: (entries: InvoiceLine[]) => InvoiceLine[],
+    attachmentKeys: string[] = [],
+    trx?: Knex.Transaction,
+  ): Promise<SaleInvoice> {
     const invoice = await this.saleInvoiceModel()
       .query(trx)
       .findById(invoiceId)
@@ -194,9 +231,9 @@ export class ReimbursableExpenseInvoicing {
     const existingEntries = [...(invoice.entries || [])].sort(
       (a, b) => a.index - b.index,
     );
-    const entries = existingEntries.map(
-      (entry: ItemEntryWithBatches, position) => ({
-        ...pick(entry, [
+    const currentEntries: InvoiceLine[] = existingEntries.map(
+      (entry: ItemEntryWithBatches) => ({
+        ...(pick(entry, [
           'itemId',
           'rate',
           'quantity',
@@ -205,8 +242,7 @@ export class ReimbursableExpenseInvoicing {
           'description',
           'taxRateId',
           'warehouseId',
-        ]),
-        index: position + 1,
+        ]) as InvoiceLine),
         ...(entry.batches?.length
           ? {
               batches: entry.batches.map((batch) => ({
@@ -219,9 +255,10 @@ export class ReimbursableExpenseInvoicing {
             : {}),
       }),
     );
-    for (const line of lines) {
-      entries.push({ ...line, index: entries.length + 1 } as any);
-    }
+    const entries = transform(currentEntries).map((entry, position) => ({
+      ...entry,
+      index: position + 1,
+    }));
     const keys = new Set<string>([
       ...getDocumentKeys(invoice.attachments),
       ...attachmentKeys,
