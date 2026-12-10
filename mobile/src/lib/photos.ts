@@ -1,4 +1,6 @@
 import * as ImagePicker from "expo-image-picker";
+import * as DocumentPicker from "expo-document-picker";
+import { randomUUID } from "expo-crypto";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { Directory, File, Paths } from "expo-file-system";
 import {
@@ -50,11 +52,74 @@ export async function takeReceiptPhoto(
   return result.assets[0].uri;
 }
 
-/** Shrinks the photo and saves it under the receipt's id; returns its uri. */
+/** Whether a stored receipt is a PDF rather than a picture. */
+export function isPdf(uri?: string | null): boolean {
+  return !!uri && /\.pdf$/i.test(uri.split("?")[0]);
+}
+
+export interface ImportedReceipt {
+  uri: string;
+  name: string;
+}
+
+/**
+ * Picks a receipt file saved on the phone (Files, iCloud Drive, a PDF from
+ * Uber, Amazon or an airline). PDFs are kept as PDFs; pictures are treated
+ * like photos.
+ */
+export async function importReceiptFile(): Promise<ImportedReceipt | null> {
+  const result = await DocumentPicker.getDocumentAsync({
+    type: ["application/pdf", "image/*"],
+    copyToCacheDirectory: true,
+    multiple: false,
+  });
+  if (result.canceled || !result.assets?.[0]) return null;
+  const asset = result.assets[0];
+  const pdf =
+    asset.mimeType === "application/pdf" || /\.pdf$/i.test(asset.name || "");
+  if (pdf && !isPdf(asset.uri)) {
+    // Keep the .pdf ending so the app and the upload know what it is.
+    const copy = new File(Paths.cache, `import-${randomUUID()}.pdf`);
+    new File(asset.uri).copy(copy);
+    return { uri: copy.uri, name: asset.name };
+  }
+  return { uri: asset.uri, name: asset.name };
+}
+
+/**
+ * Guesses the quick tag from an imported file's name ("Uber receipt.pdf").
+ */
+export function guessTagFromName(name: string): string | null {
+  const n = name.toLowerCase();
+  if (/uber|lyft|taxi|cab\b/.test(n)) return "rideshare";
+  if (/bag(gage)?\b|baggage/.test(n)) return "baggage";
+  if (
+    /delta|united|american air|southwest|jetblue|alaska|spirit|frontier|airline|boarding|flight/.test(
+      n,
+    )
+  )
+    return "airfare";
+  if (/hotel|marriott|hilton|hyatt|airbnb|lodging/.test(n)) return "lodging";
+  if (/parking|park ?mobile|spothero|toll/.test(n)) return "parking";
+  return null;
+}
+
+/**
+ * Saves a receipt under its id and returns its uri. Photos are shrunk to a
+ * readable size; PDFs are kept as they are.
+ */
 export async function storeReceiptPhoto(
   sourceUri: string,
   receiptId: string,
 ): Promise<string> {
+  if (isPdf(sourceUri)) {
+    const dir = receiptsDir();
+    if (!dir.exists) dir.create({ intermediates: true });
+    const target = new File(dir, `${receiptId}.pdf`);
+    if (target.exists) target.delete();
+    new File(sourceUri).copy(target);
+    return target.uri;
+  }
   const context = ImageManipulator.manipulate(sourceUri);
   context.resize({ width: 1600 });
   const image = await context.renderAsync();

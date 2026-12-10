@@ -360,7 +360,7 @@ export class ProBooksApi {
         httpMethod: "POST",
         uploadType: UploadType.MULTIPART,
         fieldName: "file",
-        mimeType: "image/jpeg",
+        mimeType: /\.pdf$/i.test(fileUri) ? "application/pdf" : "image/jpeg",
         headers: this.headers(false),
         parameters: { internalKey: String(Date.now()) },
       });

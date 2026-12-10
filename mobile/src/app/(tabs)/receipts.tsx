@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, View } from "react-native";
+import { View } from "react-native";
 import { router } from "expo-router";
 import {
   SyncBadge,
@@ -7,6 +7,7 @@ import {
   useBusinessSwitcher,
 } from "../../components/AppChrome";
 import { colors } from "../../components/theme";
+import { ReceiptImage } from "../../components/ReceiptImage";
 import {
   Button,
   Card,
@@ -59,8 +60,9 @@ export default function ReceiptsScreen() {
                 style={{ flexDirection: "row", alignItems: "center" }}
               >
                 {r.photoUri ? (
-                  <Image
-                    source={{ uri: r.photoUri }}
+                  <ReceiptImage
+                    compact
+                    uri={r.photoUri}
                     style={{
                       width: 44,
                       height: 56,

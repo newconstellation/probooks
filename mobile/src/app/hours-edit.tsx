@@ -127,6 +127,13 @@ export default function HoursEditScreen() {
   );
 
   const billed = !!existing?.invoiceServerId;
+  const billedInvoice = useLoad(
+    async () =>
+      existing?.invoiceServerId
+        ? db.getInvoice(business.id, existing.invoiceServerId)
+        : null,
+    [business.id, existing?.invoiceServerId],
+  );
   const rates = jobRates(job);
 
   // A new entry starts with the job's rate filled in, and a day or week
@@ -284,18 +291,22 @@ export default function HoursEditScreen() {
 
   const remove = () => {
     if (!existing) return;
-    Alert.alert("Delete these hours?", undefined, [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          await db.deleteTimeEntry(existing);
-          changed();
-          router.back();
+    Alert.alert(
+      "Delete these hours?",
+      billed ? "They come off the invoice too." : undefined,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            await db.deleteTimeEntry(existing);
+            changed();
+            router.back();
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   return (
@@ -303,7 +314,11 @@ export default function HoursEditScreen() {
       {billed ? (
         <Banner
           tone="primary"
-          text="These hours are on an invoice already. Change them on the invoice in ProBooks."
+          text={`These hours are on ${
+            billedInvoice?.invoiceNo
+              ? `invoice ${billedInvoice.invoiceNo}`
+              : "an invoice"
+          }. Saving a change updates the invoice too.`}
         />
       ) : null}
       {error ? <Banner tone="danger" text={error} /> : null}
@@ -317,7 +332,7 @@ export default function HoursEditScreen() {
       <DateField label="Date" value={date} onChange={setDate} />
       <Segmented
         value={entryType}
-        onChange={(t) => !billed && changeType(t)}
+        onChange={changeType}
         options={[
           { value: "hours", label: "Hourly" },
           { value: "days", label: "Day" },
@@ -327,20 +342,10 @@ export default function HoursEditScreen() {
       {hourly ? (
         <View style={{ flexDirection: "row", gap: 12 }}>
           <View style={{ flex: 1 }}>
-            <TimeField
-              label="Start"
-              value={startTime}
-              onChange={changeStart}
-              disabled={billed}
-            />
+            <TimeField label="Start" value={startTime} onChange={changeStart} />
           </View>
           <View style={{ flex: 1 }}>
-            <TimeField
-              label="End"
-              value={endTime}
-              onChange={changeEnd}
-              disabled={billed}
-            />
+            <TimeField label="End" value={endTime} onChange={changeEnd} />
           </View>
         </View>
       ) : null}
@@ -358,7 +363,7 @@ export default function HoursEditScreen() {
           onChangeText={setQuantity}
           keyboardType="decimal-pad"
           placeholder={hourly ? "8" : "1"}
-          editable={!billed}
+          editable
         />
         <Field
           style={{ flex: 1 }}
@@ -370,7 +375,7 @@ export default function HoursEditScreen() {
           }}
           keyboardType="decimal-pad"
           placeholder={defaultRate ? String(defaultRate) : "Rate"}
-          editable={!billed}
+          editable
         />
       </View>
       {hourly ? (
@@ -382,7 +387,7 @@ export default function HoursEditScreen() {
             onChangeText={setOvertime}
             keyboardType="decimal-pad"
             placeholder="0"
-            editable={!billed}
+            editable
           />
           {Number(ot) > 0 ? (
             <Field
@@ -393,7 +398,7 @@ export default function HoursEditScreen() {
               keyboardType="decimal-pad"
               placeholder={defaultOtRate ? String(defaultOtRate) : "Rate"}
               hint={defaultOtRate ? "Blank uses the job rate" : undefined}
-              editable={!billed}
+              editable
             />
           ) : (
             <View style={{ flex: 1 }} />
@@ -409,7 +414,7 @@ export default function HoursEditScreen() {
             onChangeText={setDoubleTime}
             keyboardType="decimal-pad"
             placeholder="0"
-            editable={!billed}
+            editable
           />
           {Number(dt) > 0 ? (
             <Field
@@ -420,7 +425,7 @@ export default function HoursEditScreen() {
               keyboardType="decimal-pad"
               placeholder={defaultDtRate ? String(defaultDtRate) : "Rate"}
               hint={defaultDtRate ? "Blank uses the job rate" : undefined}
-              editable={!billed}
+              editable
             />
           ) : (
             <View style={{ flex: 1 }} />
@@ -446,7 +451,7 @@ export default function HoursEditScreen() {
             : "A daily allowance billed with this work"
         }
         value={perDiem}
-        onChange={(v) => !billed && setPerDiem(v)}
+        onChange={setPerDiem}
       />
       {perDiem ? (
         <View style={{ flexDirection: "row", gap: 12 }}>
@@ -457,7 +462,7 @@ export default function HoursEditScreen() {
             onChangeText={setPerDiemDays}
             keyboardType="decimal-pad"
             placeholder="1"
-            editable={!billed}
+            editable
           />
           <Field
             style={{ flex: 1 }}
@@ -466,7 +471,7 @@ export default function HoursEditScreen() {
             onChangeText={setPerDiemRate}
             keyboardType="decimal-pad"
             placeholder="0.00"
-            editable={!billed}
+            editable
           />
         </View>
       ) : null}
@@ -475,7 +480,7 @@ export default function HoursEditScreen() {
         value={description}
         onChangeText={setDescription}
         placeholder="Load-in, show, strike..."
-        editable={!billed}
+        editable
       />
 
       {!billed ? (
@@ -530,14 +535,12 @@ export default function HoursEditScreen() {
         </Text>
       </Card>
 
-      {!billed ? (
-        <Button
-          title={existing ? "Update" : "Save hours"}
-          icon="checkmark"
-          onPress={save}
-        />
-      ) : null}
-      {existing && !billed ? (
+      <Button
+        title={existing ? "Update" : "Save hours"}
+        icon="checkmark"
+        onPress={save}
+      />
+      {existing ? (
         <Button
           title="Delete"
           kind="danger"

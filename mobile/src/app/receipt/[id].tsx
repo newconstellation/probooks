@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Alert, Image, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { colors, radius } from "../../components/theme";
 import {
@@ -18,6 +18,7 @@ import * as db from "../../lib/db";
 import { formatDay } from "../../lib/dates";
 import { formatMoney } from "../../lib/money";
 import { deleteReceiptPhoto } from "../../lib/photos";
+import { ReceiptImage } from "../../components/ReceiptImage";
 import {
   CATEGORY_ACCOUNT_TYPES,
   getReceiptTagOption,
@@ -105,16 +106,17 @@ export default function ReceiptScreen() {
         />
       ) : null}
       {receipt.photoUri ? (
-        <Image
-          source={{ uri: receipt.photoUri }}
+        <ReceiptImage
+          uri={receipt.photoUri}
+          name={receipt.description}
           style={{
             width: "100%",
             height: 320,
             borderRadius: radius.lg,
             backgroundColor: "#000",
             marginBottom: 16,
+            overflow: "hidden",
           }}
-          resizeMode="contain"
         />
       ) : null}
       <Card>
