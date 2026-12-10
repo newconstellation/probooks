@@ -1,6 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
+  IsArray,
   IsBoolean,
   IsDateString,
   IsIn,
@@ -145,5 +146,48 @@ export class CommandLaborEntryDto {
   description?: string | null;
 }
 
-export class CreateLaborEntryDto extends CommandLaborEntryDto {}
+export class CreateLaborEntryDto extends CommandLaborEntryDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  @ApiProperty({
+    description:
+      'A unique id the client app gives the entry (ProBooks mobile). Sending the same id again returns the entry created the first time.',
+    required: false,
+  })
+  clientRef?: string;
+}
+
+export class InvoiceJobDto {
+  @IsOptional()
+  @ToNumber()
+  @IsInt()
+  @ApiProperty({
+    description:
+      "An open invoice of the job's client to add the lines to. Leave empty to create a new draft invoice.",
+    required: false,
+  })
+  invoiceId?: number;
+
+  @IsOptional()
+  @IsArray()
+  @IsInt({ each: true })
+  @ApiProperty({
+    description:
+      'Only bill these labor entries. When neither laborEntryIds nor expenseIds is given, all unbilled labor and expenses are billed.',
+    required: false,
+    type: [Number],
+  })
+  laborEntryIds?: number[];
+
+  @IsOptional()
+  @IsArray()
+  @IsInt({ each: true })
+  @ApiProperty({
+    description: 'Only bill these reimbursable expenses.',
+    required: false,
+    type: [Number],
+  })
+  expenseIds?: number[];
+}
 export class EditLaborEntryDto extends CommandLaborEntryDto {}

@@ -1,0 +1,469 @@
+import React, { useEffect, useMemo, useState } from "react";
+import {
+  ActionSheetIOS,
+  Alert,
+  Image,
+  Platform,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { colors, radius } from "../components/theme";
+import {
+  Banner,
+  Button,
+  DateField,
+  Field,
+  Icon,
+  PickerModal,
+  Screen,
+  SelectField,
+  ToggleRow,
+  styles,
+} from "../components/ui";
+import { useApp, useLoad } from "../lib/AppState";
+import * as db from "../lib/db";
+import { formatShortDate, todayISO } from "../lib/dates";
+import { formatMoney, parseAmount } from "../lib/money";
+import { storeReceiptPhoto, takeReceiptPhoto } from "../lib/photos";
+import {
+  CATEGORY_ACCOUNT_TYPES,
+  getReceiptTagOption,
+  getTagCategory,
+  PAID_FROM_ACCOUNT_TYPES,
+  RECEIPT_TAG_OPTIONS,
+} from "../lib/receiptTags";
+
+type PickerName = "category" | "paidFrom" | "client" | "job" | "invoice" | null;
+
+export default function ReceiptNewScreen() {
+  const params = useLocalSearchParams<{ jobId?: string }>();
+  const { business, changed, session } = useApp();
+  const accounts = useLoad(() => db.listAccounts(business.id), [business.id]);
+  const clients = useLoad(() => db.listClients(business.id), [business.id]);
+  const jobs = useLoad(() => db.listJobs(business.id), [business.id]);
+
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(todayISO());
+  const [tag, setTag] = useState("other");
+  const [categoryId, setCategoryId] = useState<number | null>(null);
+  const [categoryName, setCategoryName] = useState<string | null>(null);
+  const [paidFromId, setPaidFromId] = useState<number | null>(null);
+  const [description, setDescription] = useState("");
+  const [reimbursable, setReimbursable] = useState(false);
+  const [clientId, setClientId] = useState("");
+  const [jobId, setJobId] = useState("");
+  const [invoiceId, setInvoiceId] = useState("");
+  const [picker, setPicker] = useState<PickerName>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const categories = useMemo(
+    () =>
+      (accounts || []).filter((a) =>
+        CATEGORY_ACCOUNT_TYPES.includes(a.accountType),
+      ),
+    [accounts],
+  );
+  const paidFrom = useMemo(
+    () =>
+      (accounts || []).filter((a) =>
+        PAID_FROM_ACCOUNT_TYPES.includes(a.accountType),
+      ),
+    [accounts],
+  );
+
+  // Start with the last category and card used in this business.
+  useEffect(() => {
+    db.getJsonSetting<{ categoryId?: number; paidFromId?: number }>(
+      `lastUsed.${business.id}`,
+    ).then((last) => {
+      if (last?.paidFromId) setPaidFromId(last.paidFromId);
+      if (last?.categoryId) setCategoryId(last.categoryId);
+    });
+  }, [business.id]);
+
+  // Opened from a job: bill the receipt back to that job.
+  useEffect(() => {
+    if (!params.jobId || !jobs) return;
+    const job = jobs.find((j) => j.id === params.jobId);
+    if (!job) return;
+    setReimbursable(true);
+    setClientId(job.clientId);
+    setJobId(job.id);
+  }, [params.jobId, jobs]);
+
+  const client = clients?.find((c) => c.id === clientId);
+  const clientJobs = (jobs || []).filter(
+    (j) => j.clientId === clientId && j.status === "active",
+  );
+  const job = jobs?.find((j) => j.id === jobId);
+  const openInvoices = useLoad(
+    () =>
+      client?.serverId
+        ? db.listOpenInvoicesForClient(business.id, client.serverId)
+        : Promise.resolve([]),
+    [business.id, client?.serverId],
+  );
+  const invoice = openInvoices?.find((i) => String(i.serverId) === invoiceId);
+  const tagOption = getReceiptTagOption(tag);
+  const categoryLabel = categoryName
+    ? `${categoryName} (new)`
+    : categories.find((a) => a.serverId === categoryId)?.name || null;
+
+  const pickTag = (value: string) => {
+    Haptics.selectionAsync();
+    setTag(value);
+    const match = getTagCategory(value, categories);
+    if (match) {
+      setCategoryId(match.accountId);
+      setCategoryName(match.newName);
+    } else if (categoryName) {
+      setCategoryName(null);
+      setCategoryId(null);
+    }
+  };
+
+  const addPhoto = async (source: "camera" | "library") => {
+    try {
+      const uri = await takeReceiptPhoto(source);
+      if (uri) setPhoto(uri);
+    } catch (err) {
+      Alert.alert(
+        "Camera",
+        err instanceof Error ? err.message : "The camera is not available.",
+      );
+    }
+  };
+
+  const choosePhoto = () => {
+    if (Platform.OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          options: ["Take photo", "Choose from library", "Cancel"],
+          cancelButtonIndex: 2,
+        },
+        (i) => {
+          if (i === 0) addPhoto("camera");
+          if (i === 1) addPhoto("library");
+        },
+      );
+    } else {
+      addPhoto("camera");
+    }
+  };
+
+  const save = async () => {
+    const value = parseAmount(amount);
+    if (!photo) return setError("Take a photo of the receipt first.");
+    if (value === null) return setError("Enter the receipt total.");
+    if (reimbursable && !clientId)
+      return setError("Pick the client who will pay you back.");
+    setSaving(true);
+    try {
+      const id = db.newId();
+      const photoUri = await storeReceiptPhoto(photo, id);
+      const needsInfo = !paidFromId || (!categoryId && !categoryName);
+      await db.saveReceipt({
+        id,
+        businessId: business.id,
+        photoUri,
+        amount: value,
+        date,
+        description: description.trim() || null,
+        tag,
+        categoryAccountId: categoryId,
+        categoryName,
+        paidFromAccountId: paidFromId,
+        reimbursable: reimbursable ? 1 : 0,
+        clientId: reimbursable ? clientId : null,
+        jobId: reimbursable && jobId ? jobId : null,
+        invoiceServerId: reimbursable && invoiceId ? Number(invoiceId) : null,
+        attachmentKey: null,
+        serverId: null,
+        syncStatus: needsInfo && session ? "needs_info" : "pending",
+        error:
+          needsInfo && session
+            ? "Pick a category and what you paid with."
+            : null,
+        createdAt: db.nowISO(),
+      });
+      await db.setJsonSetting(`lastUsed.${business.id}`, {
+        categoryId: categoryId ?? undefined,
+        paidFromId: paidFromId ?? undefined,
+      });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      changed();
+      router.back();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "The receipt was not saved.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Screen edges={["bottom"]}>
+      {error ? <Banner tone="danger" text={error} /> : null}
+
+      <Pressable
+        onPress={choosePhoto}
+        style={{
+          height: photo ? 260 : 170,
+          borderRadius: radius.lg,
+          backgroundColor: photo ? "#000" : colors.primarySoft,
+          borderWidth: photo ? 0 : 2,
+          borderStyle: "dashed",
+          borderColor: "#B7CCF5",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+          marginBottom: 16,
+        }}
+        accessibilityRole="button"
+        accessibilityLabel={
+          photo ? "Retake photo" : "Take a photo of the receipt"
+        }
+      >
+        {photo ? (
+          <Image
+            source={{ uri: photo }}
+            style={{ width: "100%", height: "100%" }}
+            resizeMode="contain"
+          />
+        ) : (
+          <>
+            <Icon name="camera" size={40} color={colors.primary} />
+            <Text
+              style={{
+                color: colors.primary,
+                fontWeight: "700",
+                fontSize: 17,
+                marginTop: 8,
+              }}
+            >
+              Take a photo of the receipt
+            </Text>
+          </>
+        )}
+      </Pressable>
+
+      <Text style={styles.label}>Total</Text>
+      <TextInput
+        value={amount}
+        onChangeText={setAmount}
+        keyboardType="decimal-pad"
+        placeholder="$0.00"
+        placeholderTextColor={colors.faint}
+        style={[
+          styles.input,
+          { fontSize: 32, fontWeight: "800", marginBottom: 16 },
+        ]}
+      />
+      <DateField label="Date" value={date} onChange={setDate} />
+
+      <Text style={styles.label}>What was it for?</Text>
+      <View
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          gap: 8,
+          marginBottom: 6,
+        }}
+      >
+        {RECEIPT_TAG_OPTIONS.map((o) => {
+          const active = o.value === tag;
+          return (
+            <Pressable
+              key={o.value}
+              onPress={() => pickTag(o.value)}
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 6,
+                paddingHorizontal: 12,
+                paddingVertical: 9,
+                borderRadius: 999,
+                backgroundColor: active ? colors.primary : colors.card,
+                borderWidth: 1,
+                borderColor: active ? colors.primary : colors.border,
+              }}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+            >
+              <Icon
+                name={o.icon}
+                size={16}
+                color={active ? "#fff" : colors.primary}
+              />
+              <Text
+                style={{
+                  fontWeight: "600",
+                  color: active ? "#fff" : colors.text,
+                }}
+              >
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      <Text style={[styles.hint, { marginBottom: 16 }]}>
+        {tagOption?.taxTreatment === "meals_50"
+          ? "Business meals usually count at 50% for taxes."
+          : tagOption?.taxTreatment === "personal"
+            ? "Not deductible. Paid with business money for something personal."
+            : "Counts as a normal business expense."}
+      </Text>
+
+      <SelectField
+        label="Category"
+        value={categoryLabel}
+        placeholder={
+          categories.length ? "Pick a category" : "Picked after you sign in"
+        }
+        onPress={() => setPicker("category")}
+      />
+      <SelectField
+        label="Paid with"
+        value={paidFrom.find((a) => a.serverId === paidFromId)?.name}
+        placeholder={
+          paidFrom.length ? "Card or account" : "Picked after you sign in"
+        }
+        onPress={() => setPicker("paidFrom")}
+      />
+      <Field
+        label="Note"
+        value={description}
+        onChangeText={setDescription}
+        placeholder="Vendor or what it was"
+      />
+
+      <ToggleRow
+        label="Bill to a client"
+        hint="Reimbursable: the client pays you back."
+        value={reimbursable}
+        onChange={(v) => {
+          setReimbursable(v);
+          if (!v) {
+            setClientId("");
+            setJobId("");
+            setInvoiceId("");
+          }
+        }}
+      />
+      {reimbursable ? (
+        <>
+          <SelectField
+            label="Client"
+            value={client?.name}
+            placeholder="Pick a client"
+            onPress={() => setPicker("client")}
+          />
+          {clientId ? (
+            <SelectField
+              label="Job (optional)"
+              value={job?.name}
+              placeholder={clientJobs.length ? "Pick a job" : "No active jobs"}
+              onPress={() => setPicker("job")}
+            />
+          ) : null}
+          {clientId ? (
+            <SelectField
+              label="Add to invoice (optional)"
+              value={
+                invoice
+                  ? `${invoice.invoiceNo} · ${formatShortDate(invoice.invoiceDate)}`
+                  : null
+              }
+              placeholder={
+                openInvoices && openInvoices.length
+                  ? "Bill later"
+                  : "No open invoices"
+              }
+              hint="Picking an invoice adds the receipt as a line item with the photo attached."
+              onPress={() => setPicker("invoice")}
+            />
+          ) : null}
+        </>
+      ) : null}
+
+      <Button
+        title="Save receipt"
+        icon="checkmark"
+        onPress={save}
+        loading={saving}
+      />
+
+      <PickerModal
+        visible={picker === "category"}
+        title="Category"
+        options={categories.map((a) => ({
+          value: String(a.serverId),
+          label: a.name,
+        }))}
+        selected={categoryId ? String(categoryId) : null}
+        onPick={(v) => {
+          setCategoryId(Number(v));
+          setCategoryName(null);
+        }}
+        onClose={() => setPicker(null)}
+      />
+      <PickerModal
+        visible={picker === "paidFrom"}
+        title="Paid with"
+        options={paidFrom.map((a) => ({
+          value: String(a.serverId),
+          label: a.name,
+        }))}
+        selected={paidFromId ? String(paidFromId) : null}
+        onPick={(v) => setPaidFromId(Number(v))}
+        onClose={() => setPicker(null)}
+      />
+      <PickerModal
+        visible={picker === "client"}
+        title="Client"
+        options={(clients || []).map((c) => ({ value: c.id, label: c.name }))}
+        selected={clientId}
+        onPick={(v) => {
+          setClientId(v);
+          setJobId("");
+          setInvoiceId("");
+        }}
+        onClose={() => setPicker(null)}
+      />
+      <PickerModal
+        visible={picker === "job"}
+        title="Job"
+        options={[
+          { value: "", label: "No job" },
+          ...clientJobs.map((j) => ({ value: j.id, label: j.name })),
+        ]}
+        selected={jobId}
+        onPick={setJobId}
+        onClose={() => setPicker(null)}
+      />
+      <PickerModal
+        visible={picker === "invoice"}
+        title="Add to invoice"
+        options={[
+          { value: "", label: "Bill later" },
+          ...(openInvoices || []).map((i) => ({
+            value: String(i.serverId),
+            label: `${i.invoiceNo || "Invoice"} · ${formatMoney(i.total, business.currency)}`,
+            sublabel: formatShortDate(i.invoiceDate),
+          })),
+        ]}
+        selected={invoiceId}
+        onPick={setInvoiceId}
+        onClose={() => setPicker(null)}
+      />
+    </Screen>
+  );
+}

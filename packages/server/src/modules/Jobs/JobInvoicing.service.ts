@@ -7,6 +7,7 @@ import { UnitOfWork } from '@/modules/Tenancy/TenancyDB/UnitOfWork.service';
 import { Expense } from '@/modules/Expenses/models/Expense.model';
 import { Item } from '@/modules/Items/models/Item';
 import { Account } from '@/modules/Accounts/models/Account.model';
+import { SaleInvoice } from '@/modules/SaleInvoices/models/SaleInvoice';
 import { CreateItemService } from '@/modules/Items/CreateItem.service';
 import { CreateSaleInvoice } from '@/modules/SaleInvoices/commands/CreateSaleInvoice.service';
 import { CreateSaleInvoiceDto } from '@/modules/SaleInvoices/dtos/SaleInvoice.dto';
@@ -19,6 +20,15 @@ import {
   LABOR_ITEM_NAME,
 } from './constants';
 import { buildLaborInvoiceLines } from './utils';
+
+export interface InvoiceJobOptions {
+  /** Add the lines to this open invoice instead of creating a new one. */
+  invoiceId?: number;
+  /** Only bill these labor entries. */
+  laborEntryIds?: number[];
+  /** Only bill these reimbursable expenses. */
+  expenseIds?: number[];
+}
 
 /**
  * Builds one draft invoice for a job's unbilled labor and expenses.
@@ -43,6 +53,9 @@ export class JobInvoicing {
 
     @Inject(Account.name)
     private readonly accountModel: TenantModelProxy<typeof Account>,
+
+    @Inject(SaleInvoice.name)
+    private readonly saleInvoiceModel: TenantModelProxy<typeof SaleInvoice>,
   ) {}
 
   /**
@@ -51,24 +64,36 @@ export class JobInvoicing {
    * @param {number} jobId
    * @returns {Promise<{ invoiceId: number }>}
    */
-  public async invoiceJob(jobId: number): Promise<{ invoiceId: number }> {
+  public async invoiceJob(
+    jobId: number,
+    options: InvoiceJobOptions = {},
+  ): Promise<{ invoiceId: number }> {
     const job = await this.jobsService.getJobOrThrow(jobId);
+    const { invoiceId, laborEntryIds, expenseIds } = options;
+    const pickedOnly = !!laborEntryIds || !!expenseIds;
 
-    const [labor, expenses] = await Promise.all([
-      this.laborModel()
-        .query()
-        .where('projectId', jobId)
-        .whereNull('invoiceId')
-        .orderBy('date'),
-      this.expenseModel()
-        .query()
-        .where('projectId', jobId)
-        .where('reimbursable', true)
-        .whereNull('reimburseInvoiceId')
-        .whereNotNull('publishedAt')
-        .withGraphFetched('attachments')
-        .orderBy('paymentDate'),
-    ]);
+    if (invoiceId) {
+      await this.validateTargetInvoice(invoiceId, job.contactId);
+    }
+    const laborQuery = this.laborModel()
+      .query()
+      .where('projectId', jobId)
+      .whereNull('invoiceId')
+      .orderBy('date');
+    const expensesQuery = this.expenseModel()
+      .query()
+      .where('projectId', jobId)
+      .where('reimbursable', true)
+      .whereNull('reimburseInvoiceId')
+      .whereNotNull('publishedAt')
+      .withGraphFetched('attachments')
+      .orderBy('paymentDate');
+
+    if (pickedOnly) {
+      laborQuery.whereIn('id', laborEntryIds || []);
+      expensesQuery.whereIn('id', expenseIds || []);
+    }
+    const [labor, expenses] = await Promise.all([laborQuery, expensesQuery]);
     const laborLines = buildLaborInvoiceLines(labor).filter(
       (line) => line.quantity * line.rate > 0,
     );
@@ -114,6 +139,23 @@ export class JobInvoicing {
         ),
       ),
     ];
+    if (invoiceId) {
+      return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+        await this.reimbursableInvoicing.appendLinesToInvoice(
+          invoiceId,
+          entries.map((entry) => ({
+            itemId: entry.itemId as number,
+            rate: entry.rate,
+            quantity: entry.quantity,
+            description: entry.description,
+          })),
+          attachmentKeys,
+          trx,
+        );
+        await this.markBilled(labor, billableExpenses, invoiceId, job, trx);
+        return { invoiceId };
+      });
+    }
     const today = moment().format('YYYY-MM-DD');
     const invoiceDTO = {
       customerId: job.contactId,
@@ -130,24 +172,64 @@ export class JobInvoicing {
         invoiceDTO,
         trx,
       );
-      if (labor.length > 0) {
-        await this.laborModel()
-          .query(trx)
-          .whereIn(
-            'id',
-            labor.map((entry) => entry.id),
-          )
-          .patch({ invoiceId: invoice.id });
-      }
-      for (const expense of billableExpenses) {
-        await this.expenseModel().query(trx).findById(expense.id).patch({
-          reimburseInvoiceId: invoice.id,
-          reimburseCustomerId: job.contactId,
-          invoicedAmount: expense.totalAmount,
-        });
-      }
+      await this.markBilled(labor, billableExpenses, invoice.id, job, trx);
       return { invoiceId: invoice.id };
     });
+  }
+
+  /**
+   * Marks labor and expenses as billed on the given invoice.
+   */
+  private async markBilled(
+    labor: JobLaborEntry[],
+    expenses: Expense[],
+    invoiceId: number,
+    job: { contactId: number },
+    trx: Knex.Transaction,
+  ) {
+    if (labor.length > 0) {
+      await this.laborModel()
+        .query(trx)
+        .whereIn(
+          'id',
+          labor.map((entry) => entry.id),
+        )
+        .patch({ invoiceId });
+    }
+    for (const expense of expenses) {
+      await this.expenseModel().query(trx).findById(expense.id).patch({
+        reimburseInvoiceId: invoiceId,
+        reimburseCustomerId: job.contactId,
+        invoicedAmount: expense.totalAmount,
+      });
+    }
+  }
+
+  /**
+   * Validates an existing invoice can take the job's lines: it belongs to the
+   * job's client and was not written off.
+   */
+  private async validateTargetInvoice(invoiceId: number, clientId: number) {
+    const invoice = await this.saleInvoiceModel().query().findById(invoiceId);
+
+    if (!invoice) {
+      throw new ServiceError(
+        ERRORS.JOB_INVOICE_NOT_FOUND,
+        'The invoice was not found.',
+      );
+    }
+    if (invoice.customerId !== clientId) {
+      throw new ServiceError(
+        ERRORS.JOB_CLIENT_MISMATCH,
+        "The invoice belongs to another client than the job's.",
+      );
+    }
+    if (invoice.writtenoffAt) {
+      throw new ServiceError(
+        ERRORS.JOB_INVOICE_WRITTEN_OFF,
+        'The invoice was written off and cannot take new lines.',
+      );
+    }
   }
 
   /**

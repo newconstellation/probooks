@@ -260,5 +260,16 @@ export class CommandExpenseDto {
   attachments?: AttachmentDto[];
 }
 
-export class CreateExpenseDto extends CommandExpenseDto {}
+export class CreateExpenseDto extends CommandExpenseDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  @ApiProperty({
+    description:
+      'A unique id the client app gives the record (ProBooks mobile). Sending the same id again returns the expense created the first time instead of a duplicate.',
+    required: false,
+    example: '0b7f6d4e-2c51-4c1e-9a0e-6d2f1f6c9a11',
+  })
+  clientRef?: string;
+}
 export class EditExpenseDto extends CommandExpenseDto {}

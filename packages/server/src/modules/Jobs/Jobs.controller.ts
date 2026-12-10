@@ -26,6 +26,7 @@ import {
   EditJobDto,
   EditLaborEntryDto,
   GetJobsQueryDto,
+  InvoiceJobDto,
 } from './dtos/Job.dto';
 
 @Controller('jobs')
@@ -120,9 +121,12 @@ export class JobsController {
   @RequirePermission(SaleInvoiceAction.Create, AbilitySubject.SaleInvoice)
   @ApiOperation({
     summary:
-      "Create a draft invoice for the job's unbilled labor and expenses.",
+      "Bill the job's unbilled labor and expenses: on a new draft invoice, or added to an open invoice of the client. Can bill only picked entries.",
   })
-  invoiceJob(@Param('id', ParseIntPipe) id: number) {
-    return this.jobInvoicing.invoiceJob(id);
+  invoiceJob(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: InvoiceJobDto = {},
+  ) {
+    return this.jobInvoicing.invoiceJob(id, dto || {});
   }
 }
