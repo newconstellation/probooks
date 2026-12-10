@@ -15,6 +15,7 @@ export class JobLaborEntry extends TenantBaseModel {
   public overtimeRate!: number;
   public description?: string | null;
   public invoiceId?: number | null;
+  public clientRef?: string | null;
 
   public createdAt?: Date;
   public updatedAt?: Date;

@@ -117,11 +117,19 @@ export class JobsService {
 
   public async createLaborEntry(jobId: number, dto: CreateLaborEntryDto) {
     const job = await this.getJobOrThrow(jobId);
+    // A retried upload from ProBooks mobile: return the entry it created.
+    if (dto.clientRef) {
+      const existing = await this.laborModel()
+        .query()
+        .findOne('clientRef', dto.clientRef);
+      if (existing) return existing;
+    }
     return this.laborModel()
       .query()
       .insertAndFetch({
         projectId: jobId,
         ...this.transformLaborDto(job, dto),
+        ...(dto.clientRef ? { clientRef: dto.clientRef } : {}),
       });
   }
 

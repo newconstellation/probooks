@@ -139,6 +139,51 @@ export class ReimbursableExpenseInvoicing {
       .withGraphFetched('attachments')
       .throwIfNotFound();
 
+    // Created in its own transaction: the invoice validators read items
+    // outside of the expense transaction.
+    const itemId = await this.getOrCreateReimbursableItem();
+
+    const saleInvoice = await this.appendLinesToInvoice(
+      invoiceId,
+      [
+        {
+          itemId,
+          rate: expense.totalAmount,
+          quantity: 1,
+          description: this.getLineDescription(expense),
+        },
+      ],
+      [...getDocumentKeys(expense.attachments), ...receiptKeys],
+      trx,
+    );
+    await this.expenseModel().query(trx).findById(expenseId).patch({
+      reimburseInvoiceId: invoiceId,
+      reimburseCustomerId: saleInvoice.customerId,
+      reimbursable: true,
+      invoicedAmount: expense.totalAmount,
+    });
+    return saleInvoice;
+  }
+
+  /**
+   * Adds line items and attachments to an existing invoice, keeping its
+   * current lines, numbers and settings.
+   * @param {number} invoiceId - Sale invoice id.
+   * @param {Array} lines - New lines: item, rate, quantity and description.
+   * @param {string[]} attachmentKeys - File keys to attach to the invoice.
+   * @param {Knex.Transaction} trx
+   */
+  public async appendLinesToInvoice(
+    invoiceId: number,
+    lines: Array<{
+      itemId: number;
+      rate: number;
+      quantity: number;
+      description: string;
+    }>,
+    attachmentKeys: string[] = [],
+    trx?: Knex.Transaction,
+  ): Promise<SaleInvoice> {
     const invoice = await this.saleInvoiceModel()
       .query(trx)
       .findById(invoiceId)
@@ -146,9 +191,6 @@ export class ReimbursableExpenseInvoicing {
       .withGraphFetched('attachments')
       .throwIfNotFound();
 
-    // Created in its own transaction: the invoice validators read items
-    // outside of the expense transaction.
-    const itemId = await this.getOrCreateReimbursableItem();
     const existingEntries = [...(invoice.entries || [])].sort(
       (a, b) => a.index - b.index,
     );
@@ -177,18 +219,12 @@ export class ReimbursableExpenseInvoicing {
             : {}),
       }),
     );
-    entries.push({
-      itemId,
-      index: entries.length + 1,
-      rate: expense.totalAmount,
-      quantity: 1,
-      description: this.getLineDescription(expense),
-    } as any);
-
-    const attachmentKeys = new Set<string>([
+    for (const line of lines) {
+      entries.push({ ...line, index: entries.length + 1 } as any);
+    }
+    const keys = new Set<string>([
       ...getDocumentKeys(invoice.attachments),
-      ...getDocumentKeys(expense.attachments),
-      ...receiptKeys,
+      ...attachmentKeys,
     ]);
     const invoiceDTO = {
       customerId: invoice.customerId,
@@ -208,21 +244,14 @@ export class ReimbursableExpenseInvoicing {
       adjustment: invoice.adjustment,
       delivered: !!invoice.deliveredAt,
       entries,
-      attachments: [...attachmentKeys].map((key) => ({ key })),
+      attachments: [...keys].map((key) => ({ key })),
     } as EditSaleInvoiceDto;
 
-    const saleInvoice = await this.editSaleInvoiceService.editSaleInvoice(
+    return this.editSaleInvoiceService.editSaleInvoice(
       invoiceId,
       invoiceDTO,
       trx,
     );
-    await this.expenseModel().query(trx).findById(expenseId).patch({
-      reimburseInvoiceId: invoiceId,
-      reimburseCustomerId: invoice.customerId,
-      reimbursable: true,
-      invoicedAmount: expense.totalAmount,
-    });
-    return saleInvoice;
   }
 
   /**

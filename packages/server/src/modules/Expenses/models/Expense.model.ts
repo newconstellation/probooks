@@ -31,6 +31,7 @@ export class Expense extends TenantBaseModel {
   reimburseCustomerId?: number | null;
   reimburseInvoiceId?: number | null;
   projectId?: number | null;
+  clientRef?: string | null;
   paymentAccountId!: number;
   peyeeId!: number;
   referenceNo!: string;

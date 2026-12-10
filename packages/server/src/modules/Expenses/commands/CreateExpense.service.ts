@@ -89,6 +89,13 @@ export class CreateExpense {
     expenseDTO: CreateExpenseDto,
     trx?: Knex.Transaction,
   ): Promise<Expense> => {
+    // A retried upload from ProBooks mobile: return the expense it created.
+    if (expenseDTO.clientRef) {
+      const existing = await this.expenseModel()
+        .query(trx)
+        .findOne('clientRef', expenseDTO.clientRef);
+      if (existing) return existing;
+    }
     // Authorize before create a new expense.
     await this.authorize(expenseDTO);
 
