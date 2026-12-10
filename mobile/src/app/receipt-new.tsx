@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   ActionSheetIOS,
   Alert,
-  Image,
   Platform,
   Pressable,
   Text,
@@ -28,7 +27,10 @@ import { useApp, useLoad } from "../lib/AppState";
 import * as db from "../lib/db";
 import { formatShortDate, todayISO } from "../lib/dates";
 import { formatMoney, parseAmount } from "../lib/money";
+import { ReceiptImage } from "../components/ReceiptImage";
 import {
+  guessTagFromName,
+  importReceiptFile,
   isScannerAvailable,
   scanReceipt,
   storeReceiptPhoto,
@@ -52,6 +54,7 @@ export default function ReceiptNewScreen() {
   const jobs = useLoad(() => db.listJobs(business.id), [business.id]);
 
   const [photo, setPhoto] = useState<string | null>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(todayISO());
   const [tag, setTag] = useState("other");
@@ -133,7 +136,27 @@ export default function ReceiptNewScreen() {
     }
   };
 
+  const importFile = async () => {
+    try {
+      const file = await importReceiptFile();
+      if (!file) return;
+      setPhoto(file.uri);
+      setFileName(file.name);
+      const guessed = guessTagFromName(file.name);
+      if (guessed) pickTag(guessed);
+      if (!description.trim()) {
+        setDescription(file.name.replace(/\.[a-z0-9]+$/i, "").slice(0, 80));
+      }
+    } catch (err) {
+      Alert.alert(
+        "Import",
+        err instanceof Error ? err.message : "The file could not be opened.",
+      );
+    }
+  };
+
   const addPhoto = async (source: "scan" | "camera" | "library") => {
+    setFileName(null);
     try {
       const uri =
         source === "scan"
@@ -154,12 +177,18 @@ export default function ReceiptNewScreen() {
     } else if (Platform.OS === "ios") {
       ActionSheetIOS.showActionSheetWithOptions(
         {
-          options: ["Take photo", "Choose from library", "Cancel"],
-          cancelButtonIndex: 2,
+          options: [
+            "Take photo",
+            "Choose from library",
+            "Import a file (PDF)",
+            "Cancel",
+          ],
+          cancelButtonIndex: 3,
         },
         (i) => {
           if (i === 0) addPhoto("camera");
           if (i === 1) addPhoto("library");
+          if (i === 2) importFile();
         },
       );
     } else {
@@ -240,10 +269,10 @@ export default function ReceiptNewScreen() {
         accessibilityLabel={photo ? "Scan again" : "Scan the receipt"}
       >
         {photo ? (
-          <Image
-            source={{ uri: photo }}
+          <ReceiptImage
+            uri={photo}
+            name={fileName}
             style={{ width: "100%", height: "100%" }}
-            resizeMode="contain"
           />
         ) : (
           <>
@@ -278,7 +307,12 @@ export default function ReceiptNewScreen() {
           </Pressable>
           <Pressable onPress={() => addPhoto("library")} hitSlop={8}>
             <Text style={{ color: colors.primary, fontWeight: "600" }}>
-              Choose from library
+              Photo library
+            </Text>
+          </Pressable>
+          <Pressable onPress={importFile} hitSlop={8}>
+            <Text style={{ color: colors.primary, fontWeight: "600" }}>
+              Import file
             </Text>
           </Pressable>
         </View>

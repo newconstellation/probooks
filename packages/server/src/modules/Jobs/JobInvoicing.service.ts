@@ -13,6 +13,7 @@ import { CreateSaleInvoice } from '@/modules/SaleInvoices/commands/CreateSaleInv
 import { CreateSaleInvoiceDto } from '@/modules/SaleInvoices/dtos/SaleInvoice.dto';
 import { ReimbursableExpenseInvoicing } from '@/modules/ReimbursableExpenses/ReimbursableExpenseInvoicing.service';
 import { JobLaborEntry } from './models/JobLaborEntry.model';
+import { EditLaborEntryDto } from './dtos/Job.dto';
 import { JobsService } from './Jobs.service';
 import {
   ERRORS,
@@ -228,6 +229,124 @@ export class JobInvoicing {
       throw new ServiceError(
         ERRORS.JOB_INVOICE_WRITTEN_OFF,
         'The invoice was written off and cannot take new lines.',
+      );
+    }
+  }
+
+  /**
+   * Edits a labor entry. When it is already on an invoice, the invoice's
+   * labor lines are rebuilt from its labor entries so the invoice keeps
+   * matching the hours (dates, quantities and rates).
+   */
+  public async editLaborEntry(entryId: number, dto: EditLaborEntryDto) {
+    const entry = await this.getLaborEntryOrThrow(entryId);
+    if (!entry.invoiceId) {
+      return this.jobsService.editLaborEntry(entryId, dto);
+    }
+    const job = await this.jobsService.getJobOrThrow(entry.projectId);
+    const invoiceId = entry.invoiceId;
+    await this.validateBilledInvoice(invoiceId);
+
+    return this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      await this.laborModel()
+        .query(trx)
+        .findById(entryId)
+        .patch(this.jobsService.transformLaborDto(job, dto));
+      await this.rebuildLaborLines(invoiceId, trx);
+      return this.laborModel().query(trx).findById(entryId);
+    });
+  }
+
+  /**
+   * Deletes a labor entry, taking it off its invoice when it was billed.
+   */
+  public async deleteLaborEntry(entryId: number) {
+    const entry = await this.getLaborEntryOrThrow(entryId);
+    if (!entry.invoiceId) {
+      return this.jobsService.deleteLaborEntry(entryId);
+    }
+    const invoiceId = entry.invoiceId;
+    await this.validateBilledInvoice(invoiceId);
+
+    await this.uow.withTransaction(async (trx: Knex.Transaction) => {
+      await this.laborModel().query(trx).deleteById(entryId);
+      await this.rebuildLaborLines(invoiceId, trx);
+    });
+  }
+
+  /**
+   * Replaces the invoice's labor lines with lines built from the labor
+   * entries billed on it. Other lines (expenses, anything typed in) stay.
+   */
+  private async rebuildLaborLines(invoiceId: number, trx: Knex.Transaction) {
+    const labor = await this.laborModel()
+      .query(trx)
+      .where('invoiceId', invoiceId);
+    const laborLines = buildLaborInvoiceLines(labor).filter(
+      (line) => line.quantity * line.rate > 0,
+    );
+    const laborItem = await this.itemModel()
+      .query(trx)
+      .findOne('name', LABOR_ITEM_NAME);
+    const laborItemId =
+      laborItem?.id ??
+      (laborLines.length > 0 ? await this.getOrCreateLaborItem() : null);
+
+    const newLines = laborLines.map((line) => ({
+      itemId: laborItemId as number,
+      rate: line.rate,
+      quantity: line.quantity,
+      description: line.description,
+    }));
+    await this.reimbursableInvoicing.rewriteInvoiceLines(
+      invoiceId,
+      (entries) => {
+        const isLabor = (e: { itemId: number }) =>
+          laborItemId !== null && e.itemId === laborItemId;
+        const first = entries.findIndex(isLabor);
+        const others = entries.filter((e) => !isLabor(e));
+        const at = first === -1 ? 0 : first;
+        const result = [
+          ...others.slice(0, at),
+          ...newLines,
+          ...others.slice(at),
+        ];
+        if (result.length === 0) {
+          throw new ServiceError(
+            ERRORS.JOB_INVOICE_WOULD_BE_EMPTY,
+            'This is the only line on the invoice. Delete the invoice instead.',
+          );
+        }
+        return result;
+      },
+      [],
+      trx,
+    );
+  }
+
+  private async getLaborEntryOrThrow(entryId: number) {
+    const entry = await this.laborModel().query().findById(entryId);
+    if (!entry) {
+      throw new ServiceError(
+        ERRORS.LABOR_ENTRY_NOT_FOUND,
+        'The labor entry was not found.',
+      );
+    }
+    return entry;
+  }
+
+  private async validateBilledInvoice(invoiceId: number) {
+    const invoice = await this.saleInvoiceModel().query().findById(invoiceId);
+    if (!invoice) {
+      throw new ServiceError(
+        ERRORS.JOB_INVOICE_NOT_FOUND,
+        'The invoice was not found.',
+      );
+    }
+    if (invoice.writtenoffAt) {
+      throw new ServiceError(
+        ERRORS.JOB_INVOICE_WRITTEN_OFF,
+        'The invoice was written off, so its hours cannot change.',
       );
     }
   }

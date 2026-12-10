@@ -301,7 +301,7 @@ export class JobsService {
     };
   }
 
-  private transformLaborDto(
+  public transformLaborDto(
     job: Job,
     dto: CreateLaborEntryDto | EditLaborEntryDto,
   ) {

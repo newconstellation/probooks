@@ -31,6 +31,15 @@ type ItemEntryWithBatches = ItemEntry & {
 const getDocumentKeys = (documents?: unknown[]): string[] =>
   (documents || []).map((doc) => (doc as { key: string }).key);
 
+/** One invoice line as the invoice edit takes it. */
+export interface InvoiceLine {
+  itemId: number;
+  rate: number;
+  quantity: number;
+  description?: string | null;
+  [key: string]: unknown;
+}
+
 /**
  * Bills reimbursable expenses to customers: validates the reimbursement link
  * and adds the expense to an invoice as a line item with its receipt attached.
@@ -175,12 +184,30 @@ export class ReimbursableExpenseInvoicing {
    */
   public async appendLinesToInvoice(
     invoiceId: number,
-    lines: Array<{
-      itemId: number;
-      rate: number;
-      quantity: number;
-      description: string;
-    }>,
+    lines: InvoiceLine[],
+    attachmentKeys: string[] = [],
+    trx?: Knex.Transaction,
+  ): Promise<SaleInvoice> {
+    return this.rewriteInvoiceLines(
+      invoiceId,
+      (entries) => [...entries, ...lines],
+      attachmentKeys,
+      trx,
+    );
+  }
+
+  /**
+   * Changes an existing invoice's lines through the regular invoice edit (so
+   * totals and the ledger follow), keeping its numbers and settings.
+   * @param {number} invoiceId - Sale invoice id.
+   * @param {Function} rewrite - Gets the current lines in order and returns
+   *   the new ones.
+   * @param {string[]} attachmentKeys - File keys to add to the invoice.
+   * @param {Knex.Transaction} trx
+   */
+  public async rewriteInvoiceLines(
+    invoiceId: number,
+    rewrite: (entries: InvoiceLine[]) => InvoiceLine[],
     attachmentKeys: string[] = [],
     trx?: Knex.Transaction,
   ): Promise<SaleInvoice> {
@@ -194,8 +221,8 @@ export class ReimbursableExpenseInvoicing {
     const existingEntries = [...(invoice.entries || [])].sort(
       (a, b) => a.index - b.index,
     );
-    const entries = existingEntries.map(
-      (entry: ItemEntryWithBatches, position) => ({
+    const current: InvoiceLine[] = existingEntries.map(
+      (entry: ItemEntryWithBatches) => ({
         ...pick(entry, [
           'itemId',
           'rate',
@@ -206,7 +233,6 @@ export class ReimbursableExpenseInvoicing {
           'taxRateId',
           'warehouseId',
         ]),
-        index: position + 1,
         ...(entry.batches?.length
           ? {
               batches: entry.batches.map((batch) => ({
@@ -218,10 +244,11 @@ export class ReimbursableExpenseInvoicing {
             ? { batchId: entry.batchId }
             : {}),
       }),
-    );
-    for (const line of lines) {
-      entries.push({ ...line, index: entries.length + 1 } as any);
-    }
+    ) as InvoiceLine[];
+    const entries = rewrite(current).map((entry, position) => ({
+      ...entry,
+      index: position + 1,
+    }));
     const keys = new Set<string>([
       ...getDocumentKeys(invoice.attachments),
       ...attachmentKeys,

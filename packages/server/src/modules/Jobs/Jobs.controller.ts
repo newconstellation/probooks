@@ -55,19 +55,24 @@ export class JobsController {
 
   @Put('labor/:entryId')
   @RequirePermission(CustomerAction.Edit, AbilitySubject.Customer)
-  @ApiOperation({ summary: 'Edit an unbilled labor entry.' })
+  @ApiOperation({
+    summary:
+      "Edit a labor entry. A billed entry's invoice lines are updated to match.",
+  })
   editLaborEntry(
     @Param('entryId', ParseIntPipe) entryId: number,
     @Body() dto: EditLaborEntryDto,
   ) {
-    return this.jobsService.editLaborEntry(entryId, dto);
+    return this.jobInvoicing.editLaborEntry(entryId, dto);
   }
 
   @Delete('labor/:entryId')
   @RequirePermission(CustomerAction.Edit, AbilitySubject.Customer)
-  @ApiOperation({ summary: 'Delete an unbilled labor entry.' })
+  @ApiOperation({
+    summary: 'Delete a labor entry, taking it off its invoice when billed.',
+  })
   async deleteLaborEntry(@Param('entryId', ParseIntPipe) entryId: number) {
-    await this.jobsService.deleteLaborEntry(entryId);
+    await this.jobInvoicing.deleteLaborEntry(entryId);
     return { id: entryId };
   }
 
