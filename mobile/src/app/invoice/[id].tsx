@@ -1,10 +1,11 @@
-import React, { useEffect } from "react";
-import { Linking, Text, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import React, { useEffect, useState } from "react";
+import { Alert, Linking, Text, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { InvoiceStatus } from "../../components/InvoiceStatus";
 import { colors } from "../../components/theme";
 import {
+  Banner,
   Button,
   Card,
   Divider,
@@ -23,7 +24,8 @@ import type { InvoiceLine } from "../../lib/types";
 
 export default function InvoiceScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { business, session, api, refresh } = useApp();
+  const { business, session, api, refresh, online, changed } = useApp();
+  const [error, setError] = useState<string | null>(null);
   const invoice = useLoad(
     () => db.getInvoice(business.id, Number(id)),
     [business.id, id],
@@ -50,6 +52,44 @@ export default function InvoiceScreen() {
   }, [api, business.id, id, refresh]);
 
   if (!invoice) return <Screen edges={["bottom"]}>{null}</Screen>;
+  const isDraft = !invoice.isDelivered;
+  const hasPayments = invoice.dueAmount < invoice.total;
+  const canEdit = !!session && !invoice.isWrittenOff;
+  const canDelete = !!session && isDraft && !hasPayments;
+
+  const remove = () =>
+    Alert.alert(
+      `Delete ${invoice.invoiceNo || "this invoice"}?`,
+      "The hours and receipts on it go back to unbilled, so you can bill them again.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            const client = api();
+            if (!client || !online) {
+              setError("Connect to the internet to delete an invoice.");
+              return;
+            }
+            try {
+              await client
+                .forBusiness(business.id)
+                .deleteInvoice(invoice.serverId);
+              await db.removeInvoice(business.id, invoice.serverId);
+              changed();
+              router.back();
+            } catch (err) {
+              setError(
+                err instanceof Error
+                  ? err.message
+                  : "The invoice was not deleted.",
+              );
+            }
+          },
+        },
+      ],
+    );
   let lines: InvoiceLine[] = [];
   try {
     lines = invoice.linesJson ? JSON.parse(invoice.linesJson) : [];
@@ -60,6 +100,7 @@ export default function InvoiceScreen() {
   return (
     <Screen edges={["bottom"]}>
       <Stack.Screen options={{ title: invoice.invoiceNo || "Invoice" }} />
+      {error ? <Banner tone="danger" text={error} /> : null}
       <Card>
         <View
           style={{
@@ -118,6 +159,28 @@ export default function InvoiceScreen() {
         ))}
       </Card>
 
+      {canEdit ? (
+        <Button
+          title="Edit number and dates"
+          icon="create-outline"
+          kind="secondary"
+          onPress={() =>
+            router.push({
+              pathname: "/invoice-edit",
+              params: { id: String(invoice.serverId) },
+            })
+          }
+          style={{ marginBottom: 12 }}
+        />
+      ) : null}
+      {canDelete ? (
+        <Button
+          title="Delete draft invoice"
+          kind="danger"
+          onPress={remove}
+          style={{ marginBottom: 12 }}
+        />
+      ) : null}
       {session ? (
         <Button
           title="Open ProBooks to send it"

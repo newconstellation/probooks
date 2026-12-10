@@ -210,6 +210,7 @@ export class ReimbursableExpenseInvoicing {
     rewrite: (entries: InvoiceLine[]) => InvoiceLine[],
     attachmentKeys: string[] = [],
     trx?: Knex.Transaction,
+    overrides: Partial<EditSaleInvoiceDto> = {},
   ): Promise<SaleInvoice> {
     const invoice = await this.saleInvoiceModel()
       .query(trx)
@@ -272,6 +273,7 @@ export class ReimbursableExpenseInvoicing {
       delivered: !!invoice.deliveredAt,
       entries,
       attachments: [...keys].map((key) => ({ key })),
+      ...overrides,
     } as EditSaleInvoiceDto;
 
     return this.editSaleInvoiceService.editSaleInvoice(

@@ -272,6 +272,59 @@ export class ProBooksApi {
     );
   }
 
+  /** The business's invoice numbering: prefix, next number, automatic or not. */
+  async invoiceNumbering(): Promise<InvoiceNumbering> {
+    const body = await this.request<unknown>("GET", "/settings");
+    const list = (
+      Array.isArray(body)
+        ? body
+        : ((body as { settings?: unknown[] })?.settings ?? [])
+    ) as Array<{ key: string; group: string; value: unknown }>;
+    const get = (key: string) =>
+      list.find((s) => s.group === "sales_invoices" && s.key === key)?.value;
+    const auto = get("auto_increment");
+    return {
+      prefix: String(get("number_prefix") ?? ""),
+      nextNumber: String(get("next_number") ?? ""),
+      autoIncrement: !(
+        auto === false ||
+        auto === 0 ||
+        auto === "0" ||
+        auto === "false"
+      ),
+    };
+  }
+
+  saveInvoiceNumbering(numbering: InvoiceNumbering) {
+    const group = "sales_invoices";
+    return this.request("PUT", "/settings", {
+      options: [
+        { group, key: "number_prefix", value: numbering.prefix },
+        { group, key: "next_number", value: numbering.nextNumber },
+        {
+          group,
+          key: "auto_increment",
+          value: numbering.autoIncrement ? "1" : "0",
+        },
+      ],
+    });
+  }
+
+  editInvoiceDetails(
+    id: number,
+    details: { invoiceNo?: string; invoiceDate?: string; dueDate?: string },
+  ) {
+    return this.request<{ invoiceId: number }>(
+      "PUT",
+      `/jobs/invoices/${id}/details`,
+      details,
+    );
+  }
+
+  deleteInvoice(id: number) {
+    return this.request("DELETE", `/sale-invoices/${id}`);
+  }
+
   // ---- Writes ----
 
   createCustomer(displayName: string, currencyCode: string) {
@@ -385,6 +438,12 @@ export class ProBooksApi {
   }
 }
 
+export interface InvoiceNumbering {
+  prefix: string;
+  nextNumber: string;
+  autoIncrement: boolean;
+}
+
 export interface LaborEntryBody {
   date: string;
   entryType: "hours" | "days" | "weeks";
@@ -400,6 +459,16 @@ export interface LaborEntryBody {
 }
 
 /** Reads the server's error body into one readable message. */
+/** Readable words for server errors that come without a message. */
+const ERROR_MESSAGES: Record<string, string> = {
+  INVOICE_NUMBER_NOT_UNIQUE: "Another invoice already has that number.",
+  SALE_INVOICE_NO_NOT_UNIQUE: "Another invoice already has that number.",
+  INVOICE_HAS_ASSOCIATED_PAYMENT_ENTRIES:
+    "This invoice has payments, so it can't be deleted.",
+  INVOICE_AMOUNT_SMALLER_THAN_PAYMENT_AMOUNT:
+    "The invoice would come to less than what's already been paid on it.",
+};
+
 export function toApiError(status: number, data: unknown): ApiError {
   const body = (data || {}) as {
     message?: string | string[];
@@ -409,6 +478,7 @@ export function toApiError(status: number, data: unknown): ApiError {
   const first = body.errors?.[0];
   const message =
     first?.message ||
+    (first?.type ? ERROR_MESSAGES[first.type] : undefined) ||
     (Array.isArray(body.message) ? body.message.join(", ") : body.message) ||
     body.error ||
     (status === 401 ? "Please sign in again." : `ProBooks answered ${status}.`);

@@ -21,6 +21,7 @@ import * as db from "../../lib/db";
 import { formatAgo } from "../../lib/dates";
 import { sessionDaysLeft } from "../../lib/session";
 import { LOCAL_BUSINESS_ID } from "../../lib/types";
+import type { InvoiceNumbering } from "../../lib/api";
 
 export default function SettingsScreen() {
   const {
@@ -207,6 +208,10 @@ export default function SettingsScreen() {
         </Text>
       </Card>
 
+      {session && business.id !== LOCAL_BUSINESS_ID ? (
+        <InvoiceNumberingCard />
+      ) : null}
+
       <SectionTitle>Receipts</SectionTitle>
       <Card>
         <ToggleRow
@@ -235,5 +240,90 @@ export default function SettingsScreen() {
         ProBooks mobile {Constants.expoConfig?.version || ""}
       </Text>
     </Screen>
+  );
+}
+
+/** Invoice numbers for the current business: prefix and next number. */
+function InvoiceNumberingCard() {
+  const { api, business, online } = useApp();
+  const [numbering, setNumbering] = React.useState<InvoiceNumbering | null>(
+    null,
+  );
+  const [status, setStatus] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    setNumbering(null);
+    const client = api();
+    if (!client || !online) return;
+    client
+      .forBusiness(business.id)
+      .invoiceNumbering()
+      .then(setNumbering)
+      .catch(() => setStatus("Couldn't load the invoice numbers."));
+  }, [api, business.id, online]);
+
+  const save = async (next: InvoiceNumbering) => {
+    setNumbering(next);
+    const client = api();
+    if (!client) return;
+    try {
+      // Job invoices need automatic numbers, so it stays on.
+      await client
+        .forBusiness(business.id)
+        .saveInvoiceNumbering({ ...next, autoIncrement: true });
+      setStatus("Saved.");
+    } catch (err) {
+      setStatus(err instanceof Error ? err.message : "Not saved.");
+    }
+  };
+
+  const preview = numbering ? `${numbering.prefix}${numbering.nextNumber}` : "";
+
+  return (
+    <>
+      <SectionTitle>Invoice numbers</SectionTitle>
+      <Card>
+        {!numbering ? (
+          <Text style={styles.hint}>
+            {online
+              ? status || "Loading..."
+              : "Connect to the internet to change invoice numbers."}
+          </Text>
+        ) : (
+          <>
+            <View style={{ flexDirection: "row", gap: 12 }}>
+              <Field
+                style={{ flex: 1 }}
+                label="Prefix"
+                defaultValue={numbering.prefix}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                placeholder="INV-"
+                onEndEditing={(e) =>
+                  save({ ...numbering, prefix: e.nativeEvent.text })
+                }
+              />
+              <Field
+                style={{ flex: 1 }}
+                label="Next number"
+                defaultValue={numbering.nextNumber}
+                keyboardType="number-pad"
+                placeholder="00001"
+                onEndEditing={(e) => {
+                  const text = e.nativeEvent.text.trim();
+                  if (/^\d+$/.test(text))
+                    save({ ...numbering, nextNumber: text });
+                  else setStatus("The next number needs digits only.");
+                }}
+              />
+            </View>
+            <Text style={styles.hint}>
+              {`The next invoice will be ${preview}. Each business has its own numbers. To change one invoice's number, open the invoice and tap Edit.`}
+              {status ? ` ${status}` : ""}
+            </Text>
+          </>
+        )}
+      </Card>
+    </>
   );
 }

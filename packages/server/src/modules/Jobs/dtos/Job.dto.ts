@@ -206,6 +206,25 @@ export class CommandLaborEntryDto {
   description?: string | null;
 }
 
+export class InvoiceDetailsDto {
+  @IsOptional()
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  @ApiProperty({ description: 'Invoice number', required: false })
+  invoiceNo?: string;
+
+  @IsOptional()
+  @IsDateString()
+  @ApiProperty({ required: false })
+  invoiceDate?: string;
+
+  @IsOptional()
+  @IsDateString()
+  @ApiProperty({ required: false })
+  dueDate?: string;
+}
+
 export class CreateLaborEntryDto extends CommandLaborEntryDto {
   @IsOptional()
   @IsString()

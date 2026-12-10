@@ -13,7 +13,7 @@ import { CreateSaleInvoice } from '@/modules/SaleInvoices/commands/CreateSaleInv
 import { CreateSaleInvoiceDto } from '@/modules/SaleInvoices/dtos/SaleInvoice.dto';
 import { ReimbursableExpenseInvoicing } from '@/modules/ReimbursableExpenses/ReimbursableExpenseInvoicing.service';
 import { JobLaborEntry } from './models/JobLaborEntry.model';
-import { EditLaborEntryDto } from './dtos/Job.dto';
+import { EditLaborEntryDto, InvoiceDetailsDto } from './dtos/Job.dto';
 import { JobsService } from './Jobs.service';
 import {
   ERRORS,
@@ -322,6 +322,32 @@ export class JobInvoicing {
       [],
       trx,
     );
+  }
+
+  /**
+   * Changes an invoice's number and dates, keeping its lines.
+   */
+  public async editInvoiceDetails(invoiceId: number, dto: InvoiceDetailsDto) {
+    await this.validateBilledInvoice(invoiceId);
+    const overrides = {
+      ...(dto.invoiceNo ? { invoiceNo: dto.invoiceNo.trim() } : {}),
+      ...(dto.invoiceDate
+        ? { invoiceDate: moment(dto.invoiceDate).format('YYYY-MM-DD') }
+        : {}),
+      ...(dto.dueDate
+        ? { dueDate: moment(dto.dueDate).format('YYYY-MM-DD') }
+        : {}),
+    };
+    await this.uow.withTransaction((trx: Knex.Transaction) =>
+      this.reimbursableInvoicing.rewriteInvoiceLines(
+        invoiceId,
+        (entries) => entries,
+        [],
+        trx,
+        overrides as never,
+      ),
+    );
+    return { invoiceId };
   }
 
   private async getLaborEntryOrThrow(entryId: number) {
