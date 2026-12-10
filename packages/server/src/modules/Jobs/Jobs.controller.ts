@@ -26,6 +26,7 @@ import {
   EditJobDto,
   EditLaborEntryDto,
   GetJobsQueryDto,
+  InvoiceDetailsDto,
   InvoiceJobDto,
 } from './dtos/Job.dto';
 
@@ -51,6 +52,18 @@ export class JobsController {
   @ApiOperation({ summary: 'Create a client job.' })
   createJob(@Body() dto: CreateJobDto) {
     return this.jobsService.createJob(dto);
+  }
+
+  @Put('invoices/:invoiceId/details')
+  @RequirePermission(SaleInvoiceAction.Edit, AbilitySubject.SaleInvoice)
+  @ApiOperation({
+    summary: "Change an invoice's number and dates, keeping its lines.",
+  })
+  editInvoiceDetails(
+    @Param('invoiceId', ParseIntPipe) invoiceId: number,
+    @Body() dto: InvoiceDetailsDto,
+  ) {
+    return this.jobInvoicing.editInvoiceDetails(invoiceId, dto);
   }
 
   @Put('labor/:entryId')

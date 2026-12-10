@@ -70,6 +70,10 @@ function Navigator() {
       <Stack.Screen name="job-edit" options={{ ...modal, title: "Job" }} />
       <Stack.Screen name="invoice/[id]" options={{ title: "Invoice" }} />
       <Stack.Screen
+        name="invoice-edit"
+        options={{ ...modal, title: "Edit invoice" }}
+      />
+      <Stack.Screen
         name="bill-job"
         options={{ ...modal, title: "Bill this job" }}
       />

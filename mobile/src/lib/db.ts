@@ -552,6 +552,28 @@ export async function replaceInvoices(businessId: string, invoices: Invoice[]) {
   });
 }
 
+/** Saves one invoice as the server has it now. */
+export const replaceInvoice = (invoice: Invoice) => upsert("invoices", invoice);
+
+/** Removes a deleted invoice and frees the hours and receipts billed on it. */
+export async function removeInvoice(businessId: string, serverId: number) {
+  const db = await getDb();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync(
+      "DELETE FROM invoices WHERE businessId = ? AND serverId = ?",
+      [businessId, serverId],
+    );
+    await db.runAsync(
+      "UPDATE time_entries SET invoiceServerId = NULL WHERE businessId = ? AND invoiceServerId = ?",
+      [businessId, serverId],
+    );
+    await db.runAsync(
+      "UPDATE receipts SET invoiceServerId = NULL WHERE businessId = ? AND invoiceServerId = ?",
+      [businessId, serverId],
+    );
+  });
+}
+
 export async function saveInvoiceLines(
   businessId: string,
   serverId: number,
