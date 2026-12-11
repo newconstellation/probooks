@@ -495,6 +495,15 @@ export const listInvoices = (businessId: string) =>
   );
 
 /** Invoices new lines can go on: the client's unpaid, not written off. */
+/** Unpaid invoices in a business, newest first: ones a receipt can go on. */
+export const listOpenInvoices = (businessId: string) =>
+  all<Invoice>(
+    `SELECT * FROM invoices WHERE businessId = ?
+       AND isFullyPaid = 0 AND isWrittenOff = 0
+     ORDER BY invoiceDate DESC, serverId DESC`,
+    [businessId],
+  );
+
 export const listOpenInvoicesForClient = (
   businessId: string,
   clientServerId: number,
