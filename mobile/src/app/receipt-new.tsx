@@ -28,10 +28,13 @@ import * as db from "../lib/db";
 import { formatShortDate, todayISO } from "../lib/dates";
 import { formatMoney, parseAmount } from "../lib/money";
 import { ReceiptImage } from "../components/ReceiptImage";
+import { ReceiptViewer } from "../components/ReceiptViewer";
+import { findDate, findTotal } from "../lib/receiptText";
 import {
   guessTagFromName,
   importReceiptFile,
   isScannerAvailable,
+  readReceiptText,
   scanReceipt,
   storeReceiptPhoto,
   takeReceiptPhoto,
@@ -67,6 +70,9 @@ export default function ReceiptNewScreen() {
   const [jobId, setJobId] = useState("");
   const [invoiceId, setInvoiceId] = useState("");
   const [picker, setPicker] = useState<PickerName>(null);
+  const [viewing, setViewing] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [readNote, setReadNote] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -110,14 +116,59 @@ export default function ReceiptNewScreen() {
     (j) => j.clientId === clientId && j.status === "active",
   );
   const job = jobs?.find((j) => j.id === jobId);
-  const openInvoices = useLoad(
-    () =>
-      client?.serverId
-        ? db.listOpenInvoicesForClient(business.id, client.serverId)
-        : Promise.resolve([]),
-    [business.id, client?.serverId],
+  const allOpenInvoices = useLoad(
+    () => db.listOpenInvoices(business.id),
+    [business.id],
   );
-  const invoice = openInvoices?.find((i) => String(i.serverId) === invoiceId);
+  // The picked client's invoices come first.
+  const openInvoices = useMemo(() => {
+    const list = allOpenInvoices || [];
+    if (!client?.serverId) return list;
+    return [
+      ...list.filter((i) => i.clientServerId === client.serverId),
+      ...list.filter((i) => i.clientServerId !== client.serverId),
+    ];
+  }, [allOpenInvoices, client?.serverId]);
+  const invoice = openInvoices.find((i) => String(i.serverId) === invoiceId);
+
+  const pickInvoice = (value: string) => {
+    setInvoiceId(value);
+    if (!value) return;
+    const picked = openInvoices.find((i) => String(i.serverId) === value);
+    const owner = clients?.find((c) => c.serverId === picked?.clientServerId);
+    if (owner && owner.id !== clientId) {
+      setClientId(owner.id);
+      setJobId("");
+    }
+  };
+
+  // Reads the total and date off the receipt so they don't need typing.
+  const readReceipt = async (uri: string) => {
+    setReadNote(null);
+    setReading(true);
+    try {
+      const lines = await readReceiptText(uri);
+      if (!lines.length) return;
+      const total = findTotal(lines);
+      const found = findDate(lines);
+      const parts: string[] = [];
+      if (total !== null) {
+        setAmount(total.toFixed(2));
+        parts.push(`total ${formatMoney(total, business.currency)}`);
+      }
+      if (found) {
+        setDate(found);
+        parts.push(`date ${formatShortDate(found)}`);
+      }
+      if (parts.length) {
+        setReadNote(
+          `Read the ${parts.join(" and ")} from the receipt. Check them.`,
+        );
+      }
+    } finally {
+      setReading(false);
+    }
+  };
   const tagOption = getReceiptTagOption(tag);
   const categoryLabel = categoryName
     ? `${categoryName} (new)`
@@ -142,6 +193,7 @@ export default function ReceiptNewScreen() {
       if (!file) return;
       setPhoto(file.uri);
       setFileName(file.name);
+      readReceipt(file.uri);
       const guessed = guessTagFromName(file.name);
       if (guessed) pickTag(guessed);
       if (!description.trim()) {
@@ -162,7 +214,10 @@ export default function ReceiptNewScreen() {
         source === "scan"
           ? await scanReceipt()
           : await takeReceiptPhoto(source);
-      if (uri) setPhoto(uri);
+      if (uri) {
+        setPhoto(uri);
+        readReceipt(uri);
+      }
     } catch (err) {
       Alert.alert(
         "Camera",
@@ -201,7 +256,7 @@ export default function ReceiptNewScreen() {
     if (!photo) return setError("Take a photo of the receipt first.");
     if (value === null) return setError("Enter the receipt total.");
     if (reimbursable && !clientId)
-      return setError("Pick the client who will pay you back.");
+      return setError("Pick the invoice, or the client who will pay you back.");
     setSaving(true);
     try {
       const id = db.newId();
@@ -252,7 +307,7 @@ export default function ReceiptNewScreen() {
       {error ? <Banner tone="danger" text={error} /> : null}
 
       <Pressable
-        onPress={choosePhoto}
+        onPress={photo ? () => setViewing(true) : choosePhoto}
         style={{
           height: photo ? 260 : 170,
           borderRadius: radius.lg,
@@ -266,14 +321,37 @@ export default function ReceiptNewScreen() {
           marginBottom: 16,
         }}
         accessibilityRole="button"
-        accessibilityLabel={photo ? "Scan again" : "Scan the receipt"}
+        accessibilityLabel={
+          photo ? "See the whole receipt" : "Scan the receipt"
+        }
       >
         {photo ? (
-          <ReceiptImage
-            uri={photo}
-            name={fileName}
-            style={{ width: "100%", height: "100%" }}
-          />
+          <>
+            <ReceiptImage
+              uri={photo}
+              name={fileName}
+              style={{ width: "100%", height: "100%" }}
+            />
+            <View
+              style={{
+                position: "absolute",
+                right: 10,
+                bottom: 10,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 4,
+                backgroundColor: "rgba(0,0,0,0.6)",
+                borderRadius: 999,
+                paddingHorizontal: 10,
+                paddingVertical: 5,
+              }}
+            >
+              <Icon name="expand" size={14} color="#fff" />
+              <Text style={{ color: "#fff", fontWeight: "600", fontSize: 13 }}>
+                Tap to read
+              </Text>
+            </View>
+          </>
         ) : (
           <>
             <Icon name="scan" size={40} color={colors.primary} />
@@ -290,32 +368,43 @@ export default function ReceiptNewScreen() {
           </>
         )}
       </Pressable>
-      {isScannerAvailable() ? (
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "center",
-            gap: 24,
-            marginTop: -6,
-            marginBottom: 16,
-          }}
-        >
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "center",
+          gap: 24,
+          marginTop: -6,
+          marginBottom: 16,
+        }}
+      >
+        {isScannerAvailable() && photo ? (
+          <Pressable onPress={() => addPhoto("scan")} hitSlop={8}>
+            <Text style={{ color: colors.primary, fontWeight: "600" }}>
+              Scan again
+            </Text>
+          </Pressable>
+        ) : (
           <Pressable onPress={() => addPhoto("camera")} hitSlop={8}>
             <Text style={{ color: colors.primary, fontWeight: "600" }}>
-              Plain photo
+              {isScannerAvailable() ? "Plain photo" : "Take photo"}
             </Text>
           </Pressable>
-          <Pressable onPress={() => addPhoto("library")} hitSlop={8}>
-            <Text style={{ color: colors.primary, fontWeight: "600" }}>
-              Photo library
-            </Text>
-          </Pressable>
-          <Pressable onPress={importFile} hitSlop={8}>
-            <Text style={{ color: colors.primary, fontWeight: "600" }}>
-              Import file
-            </Text>
-          </Pressable>
-        </View>
+        )}
+        <Pressable onPress={() => addPhoto("library")} hitSlop={8}>
+          <Text style={{ color: colors.primary, fontWeight: "600" }}>
+            Photo library
+          </Text>
+        </Pressable>
+        <Pressable onPress={importFile} hitSlop={8}>
+          <Text style={{ color: colors.primary, fontWeight: "600" }}>
+            Import file
+          </Text>
+        </Pressable>
+      </View>
+      {reading ? (
+        <Banner tone="primary" text="Reading the receipt…" />
+      ) : readNote ? (
+        <Banner tone="primary" text={readNote} />
       ) : null}
 
       <Text style={styles.label}>Total</Text>
@@ -410,7 +499,7 @@ export default function ReceiptNewScreen() {
       />
 
       <ToggleRow
-        label="Bill to a client"
+        label="Bill back on an invoice"
         hint="Reimbursable: the client pays you back."
         value={reimbursable}
         onChange={(v) => {
@@ -425,34 +514,36 @@ export default function ReceiptNewScreen() {
       {reimbursable ? (
         <>
           <SelectField
-            label="Client"
-            value={client?.name}
-            placeholder="Pick a client"
-            onPress={() => setPicker("client")}
+            label="Invoice"
+            value={
+              invoice
+                ? `${invoice.invoiceNo || "Invoice"} · ${invoice.clientName || client?.name || ""}`
+                : null
+            }
+            placeholder={
+              openInvoices.length ? "Pick an invoice" : "No open invoices"
+            }
+            hint="The receipt goes on the invoice as a line with the picture attached."
+            onPress={() => setPicker("invoice")}
           />
+          {invoice ? (
+            <Text style={[styles.hint, { marginTop: -8, marginBottom: 12 }]}>
+              {`Client: ${client?.name || invoice.clientName || ""}`}
+            </Text>
+          ) : (
+            <SelectField
+              label="Not on an invoice yet? Pick the client"
+              value={client?.name}
+              placeholder="Pick a client to bill later"
+              onPress={() => setPicker("client")}
+            />
+          )}
           {clientId ? (
             <SelectField
               label="Job (optional)"
               value={job?.name}
               placeholder={clientJobs.length ? "Pick a job" : "No active jobs"}
               onPress={() => setPicker("job")}
-            />
-          ) : null}
-          {clientId ? (
-            <SelectField
-              label="Add to invoice (optional)"
-              value={
-                invoice
-                  ? `${invoice.invoiceNo} · ${formatShortDate(invoice.invoiceDate)}`
-                  : null
-              }
-              placeholder={
-                openInvoices && openInvoices.length
-                  ? "Bill later"
-                  : "No open invoices"
-              }
-              hint="Picking an invoice adds the receipt as a line item with the photo attached."
-              onPress={() => setPicker("invoice")}
             />
           ) : null}
         </>
@@ -515,18 +606,24 @@ export default function ReceiptNewScreen() {
       />
       <PickerModal
         visible={picker === "invoice"}
-        title="Add to invoice"
+        title="Bill to invoice"
         options={[
-          { value: "", label: "Bill later" },
-          ...(openInvoices || []).map((i) => ({
+          { value: "", label: "Not on an invoice yet" },
+          ...openInvoices.map((i) => ({
             value: String(i.serverId),
-            label: `${i.invoiceNo || "Invoice"} · ${formatMoney(i.total, business.currency)}`,
-            sublabel: formatShortDate(i.invoiceDate),
+            label: `${i.invoiceNo || "Invoice"} · ${i.clientName || "No client"}`,
+            sublabel: `${formatShortDate(i.invoiceDate)} · ${formatMoney(i.total, business.currency)}${i.isDelivered ? " · sent" : ""}`,
           })),
         ]}
         selected={invoiceId}
-        onPick={setInvoiceId}
+        onPick={pickInvoice}
         onClose={() => setPicker(null)}
+      />
+      <ReceiptViewer
+        uri={photo}
+        title={fileName || description || "Receipt"}
+        visible={viewing}
+        onClose={() => setViewing(false)}
       />
     </Screen>
   );
