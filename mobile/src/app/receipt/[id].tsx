@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Alert, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import { colors, radius } from "../../components/theme";
 import {
@@ -19,6 +19,7 @@ import { formatDay } from "../../lib/dates";
 import { formatMoney } from "../../lib/money";
 import { deleteReceiptPhoto } from "../../lib/photos";
 import { ReceiptImage } from "../../components/ReceiptImage";
+import { ReceiptViewer } from "../../components/ReceiptViewer";
 import {
   CATEGORY_ACCOUNT_TYPES,
   getReceiptTagOption,
@@ -42,6 +43,7 @@ export default function ReceiptScreen() {
     [receipt?.clientId],
   );
   const [picker, setPicker] = useState<"category" | "paidFrom" | null>(null);
+  const [viewing, setViewing] = useState(false);
 
   const categories = useMemo(
     () =>
@@ -106,18 +108,24 @@ export default function ReceiptScreen() {
         />
       ) : null}
       {receipt.photoUri ? (
-        <ReceiptImage
-          uri={receipt.photoUri}
-          name={receipt.description}
-          style={{
-            width: "100%",
-            height: 320,
-            borderRadius: radius.lg,
-            backgroundColor: "#000",
-            marginBottom: 16,
-            overflow: "hidden",
-          }}
-        />
+        <Pressable
+          onPress={() => setViewing(true)}
+          accessibilityRole="button"
+          accessibilityLabel="See the whole receipt"
+        >
+          <ReceiptImage
+            uri={receipt.photoUri}
+            name={receipt.description}
+            style={{
+              width: "100%",
+              height: 320,
+              borderRadius: radius.lg,
+              backgroundColor: "#000",
+              marginBottom: 16,
+              overflow: "hidden",
+            }}
+          />
+        </Pressable>
       ) : null}
       <Card>
         <View
@@ -204,6 +212,12 @@ export default function ReceiptScreen() {
         }
         onPick={(v) => update({ paidFromAccountId: Number(v) })}
         onClose={() => setPicker(null)}
+      />
+      <ReceiptViewer
+        uri={receipt.photoUri}
+        title={receipt.description || "Receipt"}
+        visible={viewing}
+        onClose={() => setViewing(false)}
       />
     </Screen>
   );

@@ -5,11 +5,13 @@ import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { Directory, File, Paths } from "expo-file-system";
 import {
   isScannerAvailable,
+  pdfPages,
+  readReceiptText,
   scanDocument,
 } from "../../modules/document-scanner";
 import { getSetting } from "./db";
 
-export { isScannerAvailable };
+export { isScannerAvailable, pdfPages, readReceiptText };
 
 /**
  * Scans a receipt with Apple's document scanner: edges found, cropped,

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   Image,
   Text,
@@ -8,7 +8,34 @@ import {
 } from "react-native";
 import { colors } from "./theme";
 import { Icon } from "./ui";
-import { isPdf } from "../lib/photos";
+import { isPdf, pdfPages } from "../lib/photos";
+
+const previews = new Map<string, string[]>();
+
+/** Pictures of a PDF receipt's pages (empty until rendered or if it can't be). */
+export function usePdfPages(uri: string | null | undefined, maxPages = 5) {
+  const pdf = isPdf(uri);
+  const [pages, setPages] = useState<string[]>(
+    (pdf && uri && previews.get(uri)) || [],
+  );
+  useEffect(() => {
+    if (!pdf || !uri) {
+      setPages([]);
+      return;
+    }
+    const cached = previews.get(uri);
+    if (cached) setPages(cached);
+    let live = true;
+    pdfPages(uri, maxPages).then((found) => {
+      if (found.length) previews.set(uri, found);
+      if (live) setPages(found);
+    });
+    return () => {
+      live = false;
+    };
+  }, [uri, pdf, maxPages]);
+  return pages;
+}
 
 /**
  * A receipt's picture: the photo or scan, or a document card for an
@@ -25,6 +52,16 @@ export function ReceiptImage({
   compact?: boolean;
   name?: string | null;
 }) {
+  const pages = usePdfPages(uri, 1);
+  if (isPdf(uri) && pages[0]) {
+    return (
+      <Image
+        source={{ uri: pages[0] }}
+        style={[style, { backgroundColor: "#fff" }]}
+        resizeMode={compact ? "cover" : "contain"}
+      />
+    );
+  }
   if (isPdf(uri)) {
     return (
       <View
