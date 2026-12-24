@@ -45,7 +45,7 @@ type ItemFormContextValue = {
   isItemLoading: boolean;
   isTaxRatesLoading: boolean;
 
-  createItemMutate: (values: CreateItemBody) => Promise<void>;
+  createItemMutate: (values: CreateItemBody) => Promise<{ id: number }>;
   editItemMutate: (args: [number, EditItemBody]) => Promise<void>;
   setSubmitPayload: React.Dispatch<React.SetStateAction<ItemFormSubmitPayload>>;
 };
@@ -123,7 +123,7 @@ function ItemFormProvider({ itemId, ...props }: ItemFormProviderProps) {
 
     createItemMutate: createItemMutate as (
       values: CreateItemBody,
-    ) => Promise<void>,
+    ) => Promise<{ id: number }>,
     editItemMutate: editItemMutate as (
       args: [number, EditItemBody],
     ) => Promise<void>,

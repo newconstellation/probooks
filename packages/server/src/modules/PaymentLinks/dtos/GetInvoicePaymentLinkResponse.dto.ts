@@ -44,6 +44,9 @@ export class PaymentLinkEntryDto {
   @ApiProperty({ description: 'Item name' })
   itemName: string;
 
+  @ApiProperty({ description: 'Formatted service date', required: false })
+  serviceDateFormatted?: string;
+
   @ApiProperty({ description: 'Quantity' })
   quantity: number;
 

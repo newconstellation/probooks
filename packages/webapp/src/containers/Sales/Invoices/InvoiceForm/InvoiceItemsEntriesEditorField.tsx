@@ -1,7 +1,7 @@
 import { FastField } from 'formik';
 import React from 'react';
 import { useInvoiceFormContext } from './InvoiceFormProvider';
-import { entriesFieldShouldUpdate } from './utils';
+import { entriesFieldShouldUpdate, getInvoiceLineColumns } from './utils';
 import type { InvoiceFormValues } from './utils';
 import type { FieldProps } from 'formik';
 import { ItemsEntriesTable } from '@/containers/Entries/ItemsEntriesTable';
@@ -12,7 +12,7 @@ import { TaxType } from '@/interfaces/TaxRates';
  * Invoice items entries editor field.
  */
 export function InvoiceItemsEntriesEditorField() {
-  const { items, taxRates } = useInvoiceFormContext();
+  const { items, taxRates, isServiceLines } = useInvoiceFormContext();
 
   return (
     <FastField
@@ -22,7 +22,7 @@ export function InvoiceItemsEntriesEditorField() {
       shouldUpdate={entriesFieldShouldUpdate}
     >
       {({
-        form: { values, setFieldValue },
+        form: { values, initialValues, setFieldValue },
         field: { value },
         meta: { error },
       }: FieldProps<any[], InvoiceFormValues>) => (
@@ -39,6 +39,7 @@ export function InvoiceItemsEntriesEditorField() {
           currencyCode={values.currencyCode}
           isInclusiveTax={values.inclusiveExclusiveTax === TaxType.Inclusive}
           batchMode="sale"
+          {...getInvoiceLineColumns(isServiceLines, initialValues.entries)}
         />
       )}
     </FastField>

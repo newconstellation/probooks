@@ -36,6 +36,7 @@ export const transformInvoiceToPdfTemplate = (
     lines: invoice.entries.map((entry) => ({
       item: entry.item.name,
       description: entry.description,
+      date: entry.serviceDateFormatted,
       rate: entry.rateFormatted,
       quantity: entry.quantityFormatted,
       total: entry.totalFormatted,

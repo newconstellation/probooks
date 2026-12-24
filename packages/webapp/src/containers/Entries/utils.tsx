@@ -75,7 +75,9 @@ export function updateItemsEntriesTotal<T extends ItemsEntryRow>(
 export function getEntriesTotal<T extends { amount?: string | number }>(
   entries: T[],
 ): number {
-  return sumBy(entries, 'amount');
+  // The trailing empty line has a blank amount, which would turn the sum into
+  // a string and the totals built on it into 15500 instead of 1550.
+  return sumBy(entries, (entry) => toSafeNumber(entry.amount));
 }
 
 /**
@@ -237,7 +239,11 @@ export const composeRowsOnEditCell = (
  * Compose table rows when insert a new row to table rows.
  */
 export const useComposeRowsOnNewRow = () => {
-  const { taxRates, isInclusiveTax } = useItemEntriesTableContext();
+  const { taxRates, isInclusiveTax, serviceLines, enableTaxRates } =
+    useItemEntriesTableContext();
+
+  // Don't let an item's default tax rate slip into lines with no tax column.
+  const isTaxHidden = serviceLines && !enableTaxRates;
 
   return React.useMemo(() => {
     return (
@@ -247,14 +253,17 @@ export const useComposeRowsOnNewRow = () => {
     ): ItemEntry[] => {
       return FF.pipe(
         rows,
-        updateTableRow(rowIndex, newRow),
+        updateTableRow(
+          rowIndex,
+          isTaxHidden ? { ...newRow, taxRateId: undefined } : newRow,
+        ),
         updateItemsEntriesTotal,
         orderingLinesIndexes,
         assignEntriesTaxRate(taxRates),
         assignEntriesTaxAmount(isInclusiveTax),
       ) as ItemEntry[];
     };
-  }, [isInclusiveTax, taxRates]);
+  }, [isInclusiveTax, isTaxHidden, taxRates]);
 };
 
 /**

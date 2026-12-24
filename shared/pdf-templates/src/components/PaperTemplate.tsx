@@ -91,6 +91,7 @@ interface PaperTemplateTableProps {
     value?: JSX.Element;
     align?: 'left' | 'center' | 'right';
     thStyle?: React.CSSProperties;
+    tdStyle?: React.CSSProperties;
     visible?: boolean;
   }>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -157,7 +158,11 @@ PaperTemplate.Table = ({ columns, data }: PaperTemplateTableProps) => {
         {data.map((_data, rowIndex) => (
           <tr key={rowIndex}>
             {filteredColumns.map((column, index) => (
-              <x.td textAlign={column.align} key={index}>
+              <x.td
+                textAlign={column.align}
+                key={index}
+                style={column.tdStyle}
+              >
                 {isFunction(column?.accessor)
                   ? column?.accessor(_data)
                   : get(_data, column.accessor)}

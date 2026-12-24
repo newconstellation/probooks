@@ -27,6 +27,8 @@ interface ItemsEntriesTableProps {
   taxRates?: TaxRate[];
   minLinesNumber?: number;
   enableTaxRates?: boolean;
+  enableDiscount?: boolean;
+  serviceLines?: boolean;
   items?: Item[];
   itemType?: string;
   errors?: unknown;
@@ -153,6 +155,7 @@ function ItemEntriesTableRoot() {
         autoFocus: ['itemId', 0],
         currencyCode,
         batchMode,
+        itemType,
       }}
     />
   );

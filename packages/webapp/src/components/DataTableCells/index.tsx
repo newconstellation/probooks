@@ -3,6 +3,7 @@ import AccountsListFieldCell from './AccountsListFieldCell';
 import BranchesListFieldCell from './BranchesListFieldCell';
 import CheckBoxFieldCell from './CheckBoxFieldCell';
 import ContactsListFieldCell from './ContactsListFieldCell';
+import DateFieldCell from './DateFieldCell';
 import { DivFieldCell, EmptyDiv } from './DivFieldCell';
 import InputGroupCell from './InputGroupCell';
 import ItemsListCell from './ItemsListCell';
@@ -21,6 +22,7 @@ export {
   ContactsListFieldCell,
   ItemsListCell,
   PercentFieldCell,
+  DateFieldCell,
   DivFieldCell,
   EmptyDiv,
   NumericInputCell,

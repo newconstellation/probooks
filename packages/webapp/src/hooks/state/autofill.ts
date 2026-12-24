@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createSelector } from 'reselect';
 import type { RootState } from '@/store/reducers';
 import {
@@ -72,6 +72,16 @@ export const useResetAutofillRefs = () => {
   };
 };
 
+let lastAutofillRef = 0;
+
+/**
+ * Creates a ref no other listener has, also when many mount at once.
+ */
+const createAutofillRef = (): number => {
+  lastAutofillRef = Math.max(Date.now(), lastAutofillRef + 1);
+  return lastAutofillRef;
+};
+
 /**
  *
  * @param {(payload: any, ref: number) => void} callback
@@ -80,17 +90,17 @@ export const useResetAutofillRefs = () => {
 export const useCreateAutofillListener = (
   callback: (payload: any, ref: number) => void,
 ): number => {
-  const ref = useRef<number>(Date.now());
-  const autofillPayload = useGetAutofillPayload(ref.current);
+  const [ref] = useState<number>(createAutofillRef);
+  const autofillPayload = useGetAutofillPayload(ref);
   const removeAutofill = useRemoveAutofillRef();
 
   useEffect(() => {
     if (autofillPayload) {
-      callback(autofillPayload, ref.current);
-      removeAutofill(ref.current);
+      callback(autofillPayload, ref);
+      removeAutofill(ref);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autofillPayload, removeAutofill]);
 
-  return ref.current;
+  return ref;
 };

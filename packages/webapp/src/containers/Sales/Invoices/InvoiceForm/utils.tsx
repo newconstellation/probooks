@@ -45,6 +45,7 @@ export type InvoiceEntry = {
   discount: string | number;
   quantity: string | number;
   description: string;
+  serviceDate: string;
   amount: string | number;
   taxRateId: string | number;
   taxRate: string | number;
@@ -81,6 +82,23 @@ export type InvoiceFormValues = {
   adjustment: string;
 };
 
+/**
+ * The line columns of an invoice form. Service lines take a date and leave out
+ * the discount and tax rate, unless the invoice was opened with some already:
+ * hiding those would leave totals nobody can explain.
+ */
+export function getInvoiceLineColumns(
+  serviceLines: boolean,
+  initialEntries: InvoiceEntry[],
+) {
+  return {
+    serviceLines,
+    enableDiscount:
+      !serviceLines || initialEntries.some((e) => Number(e.discount) > 0),
+    enableTaxRates: !serviceLines || initialEntries.some((e) => !!e.taxRateId),
+  };
+}
+
 export type AggregatedTaxRate = {
   taxRateId: string;
   taxRate: number | undefined;
@@ -97,6 +115,7 @@ export const defaultInvoiceEntry: InvoiceEntry = {
   discount: '',
   quantity: '',
   description: '',
+  serviceDate: '',
   amount: '',
   taxRateId: '',
   taxRate: '',
@@ -140,6 +159,7 @@ export const defaultReqInvoiceEntry = {
   discount: '',
   quantity: '',
   description: '',
+  serviceDate: '',
   taxRateId: '',
   batchId: null,
   batches: [],

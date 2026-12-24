@@ -1048,7 +1048,27 @@
         },
         "responses": {
           "200": {
-            "description": "The item has been successfully created."
+            "description": "The item has been successfully created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "message"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "number",
+                      "example": 1
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           },
           "400": {
             "description": "Validation error. Possible error types: ITEM_NAME_EXISTS, ITEM_CATEOGRY_NOT_FOUND, COST_ACCOUNT_NOT_COGS, SELL_ACCOUNT_NOT_INCOME, INVENTORY_ACCOUNT_NOT_INVENTORY, INCOME_ACCOUNT_REQUIRED_WITH_SELLABLE_ITEM, COST_ACCOUNT_REQUIRED_WITH_PURCHASABLE_ITEM, etc.",
@@ -7163,6 +7183,22 @@
         ]
       }
     },
+    "/api/stripe/own_account": {
+      "post": {
+        "operationId": "StripeIntegrationController_connectOwnAccount",
+        "summary": "Connect own Stripe account",
+        "description": "Links the Stripe account that owns the server secret key, so invoices can be paid online without Stripe Connect.",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Successfully connected the Stripe account"
+          }
+        },
+        "tags": [
+          "stripe"
+        ]
+      }
+    },
     "/api/stripe/callback": {
       "post": {
         "operationId": "StripeIntegrationController_exchangeOAuth",
@@ -9920,10 +9956,63 @@
         ]
       }
     },
+    "/api/jobs/invoices/{invoiceId}/details": {
+      "put": {
+        "operationId": "JobsController_editInvoiceDetails",
+        "summary": "Change an invoice's number and dates, keeping its lines.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "invoiceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceDetailsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Jobs"
+        ]
+      }
+    },
     "/api/jobs/labor/{entryId}": {
       "put": {
         "operationId": "JobsController_editLaborEntry",
-        "summary": "Edit an unbilled labor entry.",
+        "summary": "Edit a labor entry. A billed entry's invoice lines are updated to match.",
         "parameters": [
           {
             "name": "Authorization",
@@ -9974,7 +10063,7 @@
       },
       "delete": {
         "operationId": "JobsController_deleteLaborEntry",
-        "summary": "Delete an unbilled labor entry.",
+        "summary": "Delete a labor entry, taking it off its invoice when billed.",
         "parameters": [
           {
             "name": "Authorization",
@@ -10289,7 +10378,7 @@
     "/api/jobs/{id}/invoice": {
       "post": {
         "operationId": "JobsController_invoiceJob",
-        "summary": "Create a draft invoice for the job's unbilled labor and expenses.",
+        "summary": "Bill the job's unbilled labor and expenses: on a new draft invoice, or added to an open invoice of the client. Can bill only picked entries.",
         "parameters": [
           {
             "name": "Authorization",
@@ -10319,6 +10408,16 @@
             }
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvoiceJobDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": ""
@@ -15990,6 +16089,51 @@
         "responses": {
           "200": {
             "description": "The bank transactions have been categorized successfully."
+          }
+        },
+        "tags": [
+          "Banking Categorization"
+        ]
+      }
+    },
+    "/api/banking/categorize/recognized/accept": {
+      "post": {
+        "operationId": "BankingCategorizeController_acceptRecognizedTransactions",
+        "summary": "Accept recognized bank transactions: categorize them with what their bank rule assigned.",
+        "parameters": [
+          {
+            "name": "Authorization",
+            "in": "header",
+            "description": "Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "Bearer bc_1234567890abcdef"
+            }
+          },
+          {
+            "name": "organization-id",
+            "in": "header",
+            "description": "Required if Authorization is a JWT token. The organization ID to operate within.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptRecognizedTransactionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returns how many were accepted, which failed, and how many are left."
           }
         },
         "tags": [
@@ -32910,6 +33054,12 @@
             "description": "The description of the item entry",
             "example": "This is a description"
           },
+          "serviceDate": {
+            "type": "string",
+            "description": "The date the work of the item entry was done",
+            "example": "2026-01-15",
+            "nullable": true
+          },
           "taxCode": {
             "type": "string",
             "description": "The tax code of the item entry",
@@ -32966,6 +33116,11 @@
             "type": "number",
             "description": "The cost account id of the item entry",
             "example": 1021
+          },
+          "serviceDateFormatted": {
+            "type": "string",
+            "description": "Formatted service date of the item entry",
+            "example": "2026 Jan 15"
           },
           "amount": {
             "type": "number",
@@ -35639,6 +35794,10 @@
             "type": "string",
             "description": "Item name"
           },
+          "serviceDateFormatted": {
+            "type": "string",
+            "description": "Formatted service date"
+          },
           "quantity": {
             "type": "number",
             "description": "Quantity"
@@ -36695,6 +36854,11 @@
             "items": {
               "type": "string"
             }
+          },
+          "clientRef": {
+            "type": "string",
+            "description": "A unique id the client app gives the record (ProBooks mobile). Sending the same id again returns the expense created the first time instead of a duplicate.",
+            "example": "0b7f6d4e-2c51-4c1e-9a0e-6d2f1f6c9a11"
           }
         },
         "required": [
@@ -38418,6 +38582,18 @@
             "type": "number",
             "description": "Overtime rate per hour. Defaults to 1.5x the hourly rate."
           },
+          "weekRate": {
+            "type": "number",
+            "description": "Billable rate per week"
+          },
+          "perDiemRate": {
+            "type": "number",
+            "description": "Per diem rate per day"
+          },
+          "doubleTimeRate": {
+            "type": "number",
+            "description": "Double time rate per hour. Defaults to 2x the hourly rate."
+          },
           "deadline": {
             "type": "string"
           },
@@ -38430,6 +38606,21 @@
           "clientId"
         ]
       },
+      "InvoiceDetailsDto": {
+        "type": "object",
+        "properties": {
+          "invoiceNo": {
+            "type": "string",
+            "description": "Invoice number"
+          },
+          "invoiceDate": {
+            "type": "string"
+          },
+          "dueDate": {
+            "type": "string"
+          }
+        }
+      },
       "EditLaborEntryDto": {
         "type": "object",
         "properties": {
@@ -38441,12 +38632,13 @@
             "type": "string",
             "enum": [
               "hours",
-              "days"
+              "days",
+              "weeks"
             ]
           },
           "quantity": {
             "type": "number",
-            "description": "Regular hours, or days for a day-rate entry"
+            "description": "Regular hours, or days/weeks for a day or week rate entry"
           },
           "overtimeHours": {
             "type": "number",
@@ -38459,6 +38651,22 @@
           "overtimeRate": {
             "type": "number",
             "description": "Overtime rate. Defaults to the job's overtime rate."
+          },
+          "doubleTimeHours": {
+            "type": "number",
+            "description": "Double time hours"
+          },
+          "doubleTimeRate": {
+            "type": "number",
+            "description": "Double time rate. Defaults to the job's double time rate."
+          },
+          "perDiemDays": {
+            "type": "number",
+            "description": "Per diem days"
+          },
+          "perDiemRate": {
+            "type": "number",
+            "description": "Per diem rate. Defaults to the job's per diem rate."
           },
           "description": {
             "type": "string"
@@ -38505,6 +38713,18 @@
             "type": "number",
             "description": "Overtime rate per hour. Defaults to 1.5x the hourly rate."
           },
+          "weekRate": {
+            "type": "number",
+            "description": "Billable rate per week"
+          },
+          "perDiemRate": {
+            "type": "number",
+            "description": "Per diem rate per day"
+          },
+          "doubleTimeRate": {
+            "type": "number",
+            "description": "Double time rate per hour. Defaults to 2x the hourly rate."
+          },
           "deadline": {
             "type": "string"
           },
@@ -38528,12 +38748,13 @@
             "type": "string",
             "enum": [
               "hours",
-              "days"
+              "days",
+              "weeks"
             ]
           },
           "quantity": {
             "type": "number",
-            "description": "Regular hours, or days for a day-rate entry"
+            "description": "Regular hours, or days/weeks for a day or week rate entry"
           },
           "overtimeHours": {
             "type": "number",
@@ -38547,8 +38768,28 @@
             "type": "number",
             "description": "Overtime rate. Defaults to the job's overtime rate."
           },
+          "doubleTimeHours": {
+            "type": "number",
+            "description": "Double time hours"
+          },
+          "doubleTimeRate": {
+            "type": "number",
+            "description": "Double time rate. Defaults to the job's double time rate."
+          },
+          "perDiemDays": {
+            "type": "number",
+            "description": "Per diem days"
+          },
+          "perDiemRate": {
+            "type": "number",
+            "description": "Per diem rate. Defaults to the job's per diem rate."
+          },
           "description": {
             "type": "string"
+          },
+          "clientRef": {
+            "type": "string",
+            "description": "A unique id the client app gives the entry (ProBooks mobile). Sending the same id again returns the entry created the first time."
           }
         },
         "required": [
@@ -38556,6 +38797,29 @@
           "entryType",
           "quantity"
         ]
+      },
+      "InvoiceJobDto": {
+        "type": "object",
+        "properties": {
+          "invoiceId": {
+            "type": "number",
+            "description": "An open invoice of the job's client to add the lines to. Leave empty to create a new draft invoice."
+          },
+          "laborEntryIds": {
+            "description": "Only bill these labor entries. When neither laborEntryIds nor expenseIds is given, all unbilled labor and expenses are billed.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "expenseIds": {
+            "description": "Only bill these reimbursable expenses.",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        }
       },
       "RecurringInvoiceStateResponseDto": {
         "type": "object",
@@ -40904,6 +41168,12 @@
             "description": "The description of the item entry",
             "example": "This is a description"
           },
+          "serviceDate": {
+            "type": "string",
+            "description": "The date the work of the item entry was done",
+            "example": "2026-01-15",
+            "nullable": true
+          },
           "taxCode": {
             "type": "string",
             "description": "The tax code of the item entry",
@@ -40960,6 +41230,11 @@
             "type": "number",
             "description": "The cost account id of the item entry",
             "example": 1021
+          },
+          "serviceDateFormatted": {
+            "type": "string",
+            "description": "Formatted service date of the item entry",
+            "example": "2026 Jan 15"
           },
           "amount": {
             "type": "number",
@@ -44347,6 +44622,35 @@
           "transactionType",
           "uncategorizedTransactionIds"
         ]
+      },
+      "AcceptRecognizedTransactionsDto": {
+        "type": "object",
+        "properties": {
+          "accountId": {
+            "type": "number",
+            "description": "Only accept recognized transactions of this bank account",
+            "example": 1
+          },
+          "uncategorizedTransactionIds": {
+            "description": "Only accept these uncategorized transactions",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "skipIds": {
+            "description": "Transactions to leave out (e.g. ones that failed before)",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          },
+          "limit": {
+            "type": "number",
+            "description": "Maximum number of transactions to accept in this call",
+            "example": 50
+          }
+        }
       },
       "BankTransactionResponseDto": {
         "type": "object",
@@ -53772,6 +54076,15 @@
             "description": "Redirect URL after Stripe OAuth flow.",
             "example": "https://app.example.com/settings/payment",
             "nullable": true
+          },
+          "stripeMode": {
+            "type": "string",
+            "description": "How Stripe is linked: `direct` uses the server owner account, `connect` uses Stripe Connect OAuth.",
+            "enum": [
+              "direct",
+              "connect"
+            ],
+            "example": "direct"
           }
         },
         "required": [
@@ -53785,7 +54098,8 @@
           "stripePublishableKey",
           "stripeAuthLink",
           "stripeCurrencies",
-          "stripeRedirectUrl"
+          "stripeRedirectUrl",
+          "stripeMode"
         ]
       },
       "GetPaymentMethodsStateDto": {

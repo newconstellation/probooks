@@ -8,6 +8,7 @@ import type { ItemEntryBatchAllocation } from '@/interfaces/ItemEntries';
 import type { Tooltip2Props } from '@blueprintjs/popover2';
 import { Hint, Icon, FormattedMessage as T } from '@/components';
 import {
+  DateFieldCell,
   InputGroupCell,
   MoneyFieldCell,
   ItemsListCell,
@@ -27,6 +28,11 @@ import { formattedAmount } from '@/utils';
  * Item header cell.
  */
 export function ItemHeaderCell() {
+  const { serviceLines } = useItemEntriesTableContext();
+
+  if (serviceLines) {
+    return <T id={'service'} />;
+  }
   return (
     <>
       <T id={'product_and_service'} />
@@ -215,11 +221,27 @@ BatchQuantityCell.cellType = NumericInputCell.cellType;
  * Retrieve editable items entries columns.
  */
 export function useEditableItemsEntriesColumns() {
-  const { landedCost, enableTaxRates, batchMode } =
-    useItemEntriesTableContext();
+  const {
+    landedCost,
+    enableTaxRates,
+    enableDiscount = true,
+    serviceLines,
+    batchMode,
+  } = useItemEntriesTableContext();
 
   return React.useMemo(
     () => [
+      ...(serviceLines
+        ? [
+            {
+              Header: intl.get('date'),
+              accessor: 'serviceDate',
+              Cell: DateFieldCell,
+              disableSortBy: true,
+              width: 80,
+            },
+          ]
+        : []),
       {
         id: 'itemId',
         Header: ItemHeaderCell,
@@ -265,14 +287,18 @@ export function useEditableItemsEntriesColumns() {
             },
           ]
         : []),
-      {
-        Header: intl.get('discount'),
-        accessor: 'discount',
-        Cell: PercentFieldCell,
-        disableSortBy: true,
-        width: 60,
-        align: Align.Right,
-      },
+      ...(enableDiscount
+        ? [
+            {
+              Header: intl.get('discount'),
+              accessor: 'discount',
+              Cell: PercentFieldCell,
+              disableSortBy: true,
+              width: 60,
+              align: Align.Right,
+            },
+          ]
+        : []),
       {
         Header: intl.get('total'),
         accessor: 'amount',
@@ -305,6 +331,6 @@ export function useEditableItemsEntriesColumns() {
         align: Align.Center,
       },
     ],
-    [batchMode, enableTaxRates, landedCost],
+    [batchMode, enableDiscount, enableTaxRates, landedCost, serviceLines],
   );
 }

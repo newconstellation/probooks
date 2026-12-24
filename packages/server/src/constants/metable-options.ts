@@ -142,6 +142,11 @@ export const SettingsOptions = {
     terms_conditions: {
       type: 'string',
     },
+    // Simple lines for service businesses: a date on each line, without the
+    // line discount and tax rate.
+    service_lines: {
+      type: 'boolean',
+    },
     table_size: {
       type: 'string',
     },

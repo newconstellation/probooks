@@ -2,7 +2,11 @@ import { useFormikContext } from 'formik';
 import React from 'react';
 import styled from 'styled-components';
 import { InclusiveButtonOptions } from './constants';
-import { composeEntriesOnEditInclusiveTax } from './utils';
+import { useInvoiceFormContext } from './InvoiceFormProvider';
+import {
+  composeEntriesOnEditInclusiveTax,
+  getInvoiceLineColumns,
+} from './utils';
 import type { InvoiceFormValues } from './utils';
 import { FFormGroup, FSelect } from '@/components';
 import { Features } from '@/constants';
@@ -17,7 +21,14 @@ import { TaxType } from '@/interfaces/TaxRates';
 export function InvoiceFormActions() {
   const { featureCan } = useFeatureCan();
 
-  if (!featureCan(Features.SalesTax)) {
+  const { isServiceLines } = useInvoiceFormContext();
+  const { initialValues } = useFormikContext<InvoiceFormValues>();
+  const { enableTaxRates } = getInvoiceLineColumns(
+    isServiceLines,
+    initialValues.entries,
+  );
+
+  if (!featureCan(Features.SalesTax) || !enableTaxRates) {
     return null;
   }
   return (

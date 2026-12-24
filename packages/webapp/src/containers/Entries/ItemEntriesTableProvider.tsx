@@ -24,6 +24,10 @@ export interface ItemEntriesTableContextValue {
   minLinesNumber?: number;
   /* Controls whether the tax rate column is displayed. */
   enableTaxRates?: boolean;
+  /* Controls whether the discount column is displayed. */
+  enableDiscount?: boolean;
+  /* Service lines: a date on each line and "Service" instead of "Product". */
+  serviceLines?: boolean;
   /* The items list used on the item cell suggestions. */
   items?: unknown[];
   /* The type of the items entries (sellable/purchasable). */

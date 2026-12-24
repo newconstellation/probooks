@@ -15,11 +15,21 @@ export class ItemEntryTransformer extends Transformer<
    */
   public includeAttributes = (): string[] => {
     return [
+      'serviceDateFormatted',
       'quantityFormatted',
       'rateFormatted',
       'discountFormatted',
       'totalFormatted',
     ];
+  };
+
+  /**
+   * Retrieves the formatted service date of item entry.
+   * @param {IItemEntry} entry
+   * @returns {string}
+   */
+  protected serviceDateFormatted = (entry: ItemEntry): string => {
+    return this.formatDate(entry.serviceDate);
   };
 
   /**
