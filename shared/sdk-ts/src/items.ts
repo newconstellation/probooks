@@ -19,6 +19,7 @@ export const ITEMS_ROUTES = {
 export type ItemsListResponse = OpResponseBody<OpForPath<typeof ITEMS_ROUTES.LIST, 'get'>>;
 export type Item = OpResponseBody<OpForPath<typeof ITEMS_ROUTES.BY_ID, 'get'>>;
 export type CreateItemBody = OpRequestBody<OpForPath<typeof ITEMS_ROUTES.LIST, 'post'>>;
+export type CreateItemResponse = { id: number; message: string };
 export type EditItemBody = OpRequestBody<OpForPath<typeof ITEMS_ROUTES.BY_ID, 'put'>>;
 export type BulkDeleteItemsBody = OpRequestBody<OpForPath<typeof ITEMS_ROUTES.BULK_DELETE, 'post'>>;
 export type ValidateBulkDeleteItemsResponse = OpResponseBody<OpForPath<typeof ITEMS_ROUTES.VALIDATE_BULK_DELETE, 'post'>>;
@@ -50,9 +51,10 @@ export async function fetchItem(fetcher: ApiFetcher, id: number): Promise<Item> 
 export async function createItem(
   fetcher: ApiFetcher,
   values: CreateItemBody
-): Promise<void> {
+): Promise<CreateItemResponse> {
   const post = fetcher.path(ITEMS_ROUTES.LIST).method('post').create();
-  await post(values);
+  const { data } = await post(values);
+  return data as CreateItemResponse;
 }
 
 export async function editItem(

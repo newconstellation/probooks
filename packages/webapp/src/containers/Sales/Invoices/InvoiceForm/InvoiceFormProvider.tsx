@@ -70,6 +70,8 @@ type InvoiceFormContextValue = {
   isPaymentServicesLoading: boolean;
   isBootLoading: boolean;
   isNewMode: boolean;
+  /** Lines with a date and no discount or tax rate, set per company. */
+  isServiceLines: boolean;
 
   createInvoiceMutate: (values: CreateSaleInvoiceBody) => Promise<void>;
   editInvoiceMutate: (args: [number, EditSaleInvoiceBody]) => Promise<void>;
@@ -212,6 +214,7 @@ function InvoiceFormProvider({
     isCustomersLoading,
     isSettingsLoading,
     invoiceSettings,
+    isServiceLines: !!invoiceSettings?.serviceLines,
     isWarehouesLoading,
     isBranchesLoading,
     isFeatureLoading,

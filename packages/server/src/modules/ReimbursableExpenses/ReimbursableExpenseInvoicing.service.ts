@@ -231,6 +231,7 @@ export class ReimbursableExpenseInvoicing {
           'discount',
           'discountType',
           'description',
+          'serviceDate',
           'taxRateId',
           'warehouseId',
         ]),

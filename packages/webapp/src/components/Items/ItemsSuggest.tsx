@@ -8,6 +8,7 @@ import type { SelectOptionProps } from '@blueprintjs-formik/select';
 import { FSuggest, Suggest, FormattedMessage as T } from '@/components';
 import { DRAWERS } from '@/constants/drawers';
 import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
+import { useCreateAutofillListener } from '@/hooks/state/autofill';
 
 type ItemItemRenderer = ItemRenderer<ItemSuggestModel>;
 type ItemItemPredicate = ItemPredicate<ItemSuggestModel>;
@@ -91,6 +92,9 @@ interface ItemsSuggestOwnProps {
   purchasable?: boolean;
   restrictType?: ItemRestrictType;
   allowCreate?: boolean;
+  /** Whether a new item is created to be sold or purchased. */
+  createItemType?: string;
+  onItemSelect?: (item: ItemSuggestModel) => void;
 }
 
 type ProvidedSuggestProps =
@@ -121,6 +125,8 @@ function withItemsSuggestLogic<C extends ComponentType<any>>(
     purchasable = false,
     restrictType,
     allowCreate,
+    createItemType,
+    onItemSelect,
     ...suggestProps
   }: ItemsSuggestOwnProps & Omit<ComponentProps<C>, ProvidedSuggestProps>) {
     const filteredItems = useMemo(() => {
@@ -132,13 +138,37 @@ function withItemsSuggestLogic<C extends ComponentType<any>>(
       });
     }, [items, sellable, purchasable, restrictType]);
 
+    // Select the item once the quick create drawer has saved it.
+    const autofillRef = useCreateAutofillListener(
+      (payload: { itemId: number }) => {
+        onItemSelect?.({ id: payload.itemId } as ItemSuggestModel);
+      },
+    );
+
     const handleCreateItemSelect = useCallback(
       (item: ItemSuggestModel | Partial<ItemSuggestModel>) => {
         if (!('id' in item) || !item.id) {
-          openDrawer(DRAWERS.QUICK_CREATE_ITEM);
+          openDrawer(DRAWERS.QUICK_CREATE_ITEM, {
+            name: item.name,
+            itemType: createItemType,
+            autofillRef,
+          });
         }
       },
-      [openDrawer],
+      [openDrawer, createItemType, autofillRef],
+    );
+
+    // `Suggest` skips its own `onCreateItemSelect` when it is given an
+    // `onItemSelect`, so the "Create" entry has to be told apart here.
+    const handleItemSelect = useCallback(
+      (item: ItemSuggestModel) => {
+        if (item.id) {
+          onItemSelect?.(item);
+        } else {
+          handleCreateItemSelect(item);
+        }
+      },
+      [onItemSelect, handleCreateItemSelect],
     );
 
     const maybeCreateNewItemRenderer = allowCreate
@@ -164,6 +194,7 @@ function withItemsSuggestLogic<C extends ComponentType<any>>(
       createNewItemRenderer: maybeCreateNewItemRenderer,
       createNewItemFromQuery: maybeCreateNewItemFromQuery,
       createNewItemPosition: 'top' as const,
+      ...(onItemSelect ? { onItemSelect: handleItemSelect } : {}),
       ...suggestProps,
     } as ComponentProps<C>;
 

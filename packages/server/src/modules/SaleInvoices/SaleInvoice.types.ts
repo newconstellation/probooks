@@ -226,6 +226,7 @@ export interface ISaleInvoiceMailSent {
 export interface InvoicePdfLine {
   item: string;
   description: string;
+  date?: string;
   rate: string;
   quantity: string;
   total: string;

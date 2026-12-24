@@ -9,10 +9,14 @@ import { DRAWERS } from '@/constants/drawers';
 
 interface QuickCreateItemDrawerContentProps {
   itemName?: string;
+  itemType?: string;
+  autofillRef?: number;
 }
 
 export function QuickCreateItemDrawerContent({
   itemName,
+  itemType,
+  autofillRef,
 }: QuickCreateItemDrawerContentProps): React.ReactElement {
   return (
     <React.Fragment>
@@ -21,7 +25,11 @@ export function QuickCreateItemDrawerContent({
         title={<T id={'create_a_new_item'} />}
       />
       <DrawerBody>
-        <QuickCreateItemDrawerForm itemName={itemName} />
+        <QuickCreateItemDrawerForm
+          itemName={itemName}
+          itemType={itemType}
+          autofillRef={autofillRef}
+        />
       </DrawerBody>
     </React.Fragment>
   );

@@ -31,6 +31,7 @@ export function PaymentInvoicePreviewContent() {
             lines={sharableLinkMeta?.entries?.map((entry) => ({
               item: entry.itemName,
               description: entry.description,
+              date: entry.serviceDateFormatted,
               quantity: entry.quantityFormatted,
               rate: entry.rateFormatted,
               total: entry.totalFormatted,

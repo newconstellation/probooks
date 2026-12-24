@@ -11,6 +11,7 @@ export interface ItemEntry {
   index: number;
   itemId: number;
   description: string;
+  serviceDate?: string | null;
   quantity: number;
   rate: number;
   discount: number;

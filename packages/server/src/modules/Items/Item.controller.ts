@@ -225,6 +225,14 @@ export class ItemsController extends TenantController {
   @ApiResponse({
     status: 200,
     description: 'The item has been successfully created.',
+    schema: {
+      type: 'object',
+      required: ['id', 'message'],
+      properties: {
+        id: { type: 'number', example: 1 },
+        message: { type: 'string' },
+      },
+    },
   })
   @ApiResponse({
     status: 400,

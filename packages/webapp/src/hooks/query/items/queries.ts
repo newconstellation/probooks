@@ -28,6 +28,7 @@ import { itemsKeys } from './query-keys';
 import type {
   Item,
   CreateItemBody,
+  CreateItemResponse,
   EditItemBody,
   BulkDeleteItemsBody,
   ValidateBulkDeleteItemsResponse,
@@ -51,7 +52,7 @@ const commonInvalidateQueries = (
 };
 
 export function useCreateItem(
-  props?: UseMutationOptions<void, Error, CreateItemBody>,
+  props?: UseMutationOptions<CreateItemResponse, Error, CreateItemBody>,
 ) {
   const queryClient = useQueryClient();
   const fetcher = useApiFetcher();

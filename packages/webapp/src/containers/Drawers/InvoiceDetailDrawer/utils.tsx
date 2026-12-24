@@ -25,6 +25,7 @@ import {
 import { SaleInvoiceAction, AbilitySubject } from '@/constants/abilityOption';
 import { Features } from '@/constants/features';
 import { getEntryBatchAllocationsSummary } from '@/ee/batches/components';
+import { useSettingsInvoices } from '@/hooks/query';
 import { useFeatureCan } from '@/hooks/state';
 import { getColumnWidth } from '@/utils';
 
@@ -54,10 +55,28 @@ export const useInvoiceReadonlyEntriesColumns = () => {
   const { featureCan } = useFeatureCan();
   const isBatchTrackingEnabled = featureCan(Features.BatchTracking);
 
+  // Service lines show dates and leave out an unused discount.
+  const { data: invoiceSettings } = useSettingsInvoices();
+  const isServiceLines = !!invoiceSettings?.serviceLines;
+  const hasDates = entries.some((entry) => !!entry.serviceDate);
+  const hasDiscount = entries.some((entry) => Number(entry.discount) > 0);
+  const showDiscount = !isServiceLines || hasDiscount;
+
   return React.useMemo(
     () => [
+      ...(hasDates
+        ? [
+            {
+              Header: intl.get('date'),
+              accessor: 'serviceDateFormatted',
+              disableSortBy: true,
+              textOverview: true,
+              width: 100,
+            },
+          ]
+        : []),
       {
-        Header: intl.get('product_and_service'),
+        Header: intl.get(isServiceLines ? 'service' : 'product_and_service'),
         accessor: 'item.name',
         Cell: TextOverviewTooltipCell,
         disableSortBy: true,
@@ -105,18 +124,22 @@ export const useInvoiceReadonlyEntriesColumns = () => {
           magicSpacing: 5,
         }),
       },
-      {
-        id: 'discount',
-        Header: 'Discount',
-        accessor: 'discountFormatted',
-        align: 'right',
-        disableSortBy: true,
-        textOverview: true,
-        width: getColumnWidth(entries, 'discountFormatted', {
-          minWidth: 60,
-          magicSpacing: 5,
-        }),
-      },
+      ...(showDiscount
+        ? [
+            {
+              id: 'discount',
+              Header: 'Discount',
+              accessor: 'discountFormatted',
+              align: 'right',
+              disableSortBy: true,
+              textOverview: true,
+              width: getColumnWidth(entries, 'discountFormatted', {
+                minWidth: 60,
+                magicSpacing: 5,
+              }),
+            },
+          ]
+        : []),
       {
         Header: intl.get('amount'),
         accessor: 'totalFormatted',
@@ -129,7 +152,7 @@ export const useInvoiceReadonlyEntriesColumns = () => {
         }),
       },
     ],
-    [entries, isBatchTrackingEnabled],
+    [entries, hasDates, isBatchTrackingEnabled, isServiceLines, showDiscount],
   );
 };
 

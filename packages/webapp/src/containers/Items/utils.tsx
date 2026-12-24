@@ -83,12 +83,15 @@ export const useItemFormInitialValues = (
       /**
        * We only care about the fields in the form. Previously unfilled optional
        * values such as `notes` come back from the API as null, so remove those
-       * as well.
+       * as well. A new item has none of these, and must keep the preferred
+       * accounts above.
        */
-      ...(transformToForm(
-        transformItemFormData(item, defaultInitialValues),
-        defaultInitialValues,
-      ) as Partial<ItemFormValues>),
+      ...(item
+        ? (transformToForm(
+            transformItemFormData(item, defaultInitialValues),
+            defaultInitialValues,
+          ) as Partial<ItemFormValues>)
+        : {}),
       ...(initialValues ?? {}),
     }),
     [item, itemsSettings, initialValues],

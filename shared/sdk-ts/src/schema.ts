@@ -2064,6 +2064,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stripe/own_account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect own Stripe account
+         * @description Links the Stripe account that owns the server secret key, so invoices can be paid online without Stripe Connect.
+         */
+        post: operations["StripeIntegrationController_connectOwnAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stripe/callback": {
         parameters: {
             query?: never;
@@ -2098,26 +2118,6 @@ export interface paths {
          * @description Creates a new Stripe Connect account
          */
         post: operations["StripeIntegrationController_createAccount"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/stripe/own_account": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Connect own Stripe account
-         * @description Links the Stripe account that owns the server secret key, so invoices can be paid online without Stripe Connect.
-         */
-        post: operations["StripeIntegrationController_connectOwnAccount"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2676,6 +2676,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/jobs/invoices/{invoiceId}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Change an invoice's number and dates, keeping its lines. */
+        put: operations["JobsController_editInvoiceDetails"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/labor/{entryId}": {
         parameters: {
             query?: never;
@@ -2684,10 +2701,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Edit an unbilled labor entry. */
+        /** Edit a labor entry. A billed entry's invoice lines are updated to match. */
         put: operations["JobsController_editLaborEntry"];
         post?: never;
-        /** Delete an unbilled labor entry. */
+        /** Delete a labor entry, taking it off its invoice when billed. */
         delete: operations["JobsController_deleteLaborEntry"];
         options?: never;
         head?: never;
@@ -2757,7 +2774,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a draft invoice for the job's unbilled labor and expenses. */
+        /** Bill the job's unbilled labor and expenses: on a new draft invoice, or added to an open invoice of the client. Can bill only picked entries. */
         post: operations["JobsController_invoiceJob"];
         delete?: never;
         options?: never;
@@ -4140,23 +4157,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/banking/categorize/bulk": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Uncategorize bank transactions in bulk. */
-        delete: operations["BankingCategorizeController_uncategorizeTransactionsBulk"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/banking/categorize/recognized/accept": {
         parameters: {
             query?: never;
@@ -4169,6 +4169,23 @@ export interface paths {
         /** Accept recognized bank transactions: categorize them with what their bank rule assigned. */
         post: operations["BankingCategorizeController_acceptRecognizedTransactions"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/banking/categorize/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Uncategorize bank transactions in bulk. */
+        delete: operations["BankingCategorizeController_uncategorizeTransactionsBulk"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8350,6 +8367,11 @@ export interface components {
              */
             description: string;
             /**
+             * @description The date the work of the item entry was done
+             * @example 2026-01-15
+             */
+            serviceDate?: string | null;
+            /**
              * @description The tax code of the item entry
              * @example 123456
              */
@@ -8401,6 +8423,11 @@ export interface components {
              * @example 1021
              */
             costAccountId: number;
+            /**
+             * @description Formatted service date of the item entry
+             * @example 2026 Jan 15
+             */
+            serviceDateFormatted?: string;
             /**
              * @description The computed amount of the item entry (quantity * rate)
              * @example 100
@@ -10135,6 +10162,8 @@ export interface components {
             description: string;
             /** @description Item name */
             itemName: string;
+            /** @description Formatted service date */
+            serviceDateFormatted?: string;
             /** @description Quantity */
             quantity: number;
             /** @description Formatted quantity */
@@ -10795,6 +10824,11 @@ export interface components {
              *     ]
              */
             attachments: string[];
+            /**
+             * @description A unique id the client app gives the record (ProBooks mobile). Sending the same id again returns the expense created the first time instead of a duplicate.
+             * @example 0b7f6d4e-2c51-4c1e-9a0e-6d2f1f6c9a11
+             */
+            clientRef?: string;
         };
         EditExpenseDto: {
             /**
@@ -11836,15 +11870,27 @@ export interface components {
             overtimeBillable?: boolean;
             /** @description Overtime rate per hour. Defaults to 1.5x the hourly rate. */
             overtimeRate?: number;
+            /** @description Billable rate per week */
+            weekRate?: number;
+            /** @description Per diem rate per day */
+            perDiemRate?: number;
+            /** @description Double time rate per hour. Defaults to 2x the hourly rate. */
+            doubleTimeRate?: number;
             deadline?: string;
             notes?: string;
+        };
+        InvoiceDetailsDto: {
+            /** @description Invoice number */
+            invoiceNo?: string;
+            invoiceDate?: string;
+            dueDate?: string;
         };
         EditLaborEntryDto: {
             /** @example 2026-11-21 */
             date: string;
             /** @enum {string} */
-            entryType: "hours" | "days";
-            /** @description Regular hours, or days for a day-rate entry */
+            entryType: "hours" | "days" | "weeks";
+            /** @description Regular hours, or days/weeks for a day or week rate entry */
             quantity: number;
             /** @description Overtime hours */
             overtimeHours?: number;
@@ -11852,6 +11898,14 @@ export interface components {
             rate?: number;
             /** @description Overtime rate. Defaults to the job's overtime rate. */
             overtimeRate?: number;
+            /** @description Double time hours */
+            doubleTimeHours?: number;
+            /** @description Double time rate. Defaults to the job's double time rate. */
+            doubleTimeRate?: number;
+            /** @description Per diem days */
+            perDiemDays?: number;
+            /** @description Per diem rate. Defaults to the job's per diem rate. */
+            perDiemRate?: number;
             description?: string;
         };
         EditJobDto: {
@@ -11872,6 +11926,12 @@ export interface components {
             overtimeBillable?: boolean;
             /** @description Overtime rate per hour. Defaults to 1.5x the hourly rate. */
             overtimeRate?: number;
+            /** @description Billable rate per week */
+            weekRate?: number;
+            /** @description Per diem rate per day */
+            perDiemRate?: number;
+            /** @description Double time rate per hour. Defaults to 2x the hourly rate. */
+            doubleTimeRate?: number;
             deadline?: string;
             notes?: string;
         };
@@ -11879,8 +11939,8 @@ export interface components {
             /** @example 2026-11-21 */
             date: string;
             /** @enum {string} */
-            entryType: "hours" | "days";
-            /** @description Regular hours, or days for a day-rate entry */
+            entryType: "hours" | "days" | "weeks";
+            /** @description Regular hours, or days/weeks for a day or week rate entry */
             quantity: number;
             /** @description Overtime hours */
             overtimeHours?: number;
@@ -11888,7 +11948,25 @@ export interface components {
             rate?: number;
             /** @description Overtime rate. Defaults to the job's overtime rate. */
             overtimeRate?: number;
+            /** @description Double time hours */
+            doubleTimeHours?: number;
+            /** @description Double time rate. Defaults to the job's double time rate. */
+            doubleTimeRate?: number;
+            /** @description Per diem days */
+            perDiemDays?: number;
+            /** @description Per diem rate. Defaults to the job's per diem rate. */
+            perDiemRate?: number;
             description?: string;
+            /** @description A unique id the client app gives the entry (ProBooks mobile). Sending the same id again returns the entry created the first time. */
+            clientRef?: string;
+        };
+        InvoiceJobDto: {
+            /** @description An open invoice of the job's client to add the lines to. Leave empty to create a new draft invoice. */
+            invoiceId?: number;
+            /** @description Only bill these labor entries. When neither laborEntryIds nor expenseIds is given, all unbilled labor and expenses are billed. */
+            laborEntryIds?: number[];
+            /** @description Only bill these reimbursable expenses. */
+            expenseIds?: number[];
         };
         RecurringInvoiceStateResponseDto: {
             /**
@@ -13502,6 +13580,11 @@ export interface components {
              */
             description: string;
             /**
+             * @description The date the work of the item entry was done
+             * @example 2026-01-15
+             */
+            serviceDate?: string | null;
+            /**
              * @description The tax code of the item entry
              * @example 123456
              */
@@ -13553,6 +13636,11 @@ export interface components {
              * @example 1021
              */
             costAccountId: number;
+            /**
+             * @description Formatted service date of the item entry
+             * @example 2026 Jan 15
+             */
+            serviceDateFormatted?: string;
             /**
              * @description The computed amount of the item entry (quantity * rate)
              * @example 100
@@ -15866,6 +15954,22 @@ export interface components {
              *     ]
              */
             uncategorizedTransactionIds: number[];
+        };
+        AcceptRecognizedTransactionsDto: {
+            /**
+             * @description Only accept recognized transactions of this bank account
+             * @example 1
+             */
+            accountId?: number;
+            /** @description Only accept these uncategorized transactions */
+            uncategorizedTransactionIds?: number[];
+            /** @description Transactions to leave out (e.g. ones that failed before) */
+            skipIds?: number[];
+            /**
+             * @description Maximum number of transactions to accept in this call
+             * @example 50
+             */
+            limit?: number;
         };
         BankTransactionResponseDto: {
             /**
@@ -21763,7 +21867,13 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": {
+                        /** @example 1 */
+                        id: number;
+                        message: string;
+                    };
+                };
             };
             /** @description Validation error. Possible error types: ITEM_NAME_EXISTS, ITEM_CATEOGRY_NOT_FOUND, COST_ACCOUNT_NOT_COGS, SELL_ACCOUNT_NOT_INCOME, INVENTORY_ACCOUNT_NOT_INVENTORY, INCOME_ACCOUNT_REQUIRED_WITH_SELLABLE_ITEM, COST_ACCOUNT_REQUIRED_WITH_PURCHASABLE_ITEM, etc. */
             400: {
@@ -25340,6 +25450,24 @@ export interface operations {
             };
         };
     };
+    StripeIntegrationController_connectOwnAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successfully connected the Stripe account */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     StripeIntegrationController_exchangeOAuth: {
         parameters: {
             query?: never;
@@ -25379,24 +25507,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CreateStripeAccountResponseDto"];
                 };
-            };
-        };
-    };
-    StripeIntegrationController_connectOwnAccount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successfully connected the Stripe account */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
@@ -26842,6 +26952,34 @@ export interface operations {
             };
         };
     };
+    JobsController_editInvoiceDetails: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path: {
+                invoiceId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceDetailsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     JobsController_editLaborEntry: {
         parameters: {
             query?: never;
@@ -27060,7 +27198,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceJobDto"];
+            };
+        };
         responses: {
             201: {
                 headers: {
@@ -30232,47 +30374,6 @@ export interface operations {
             };
         };
     };
-    BankingCategorizeController_acceptRecognizedTransactions: {
-        parameters: {
-            query?: never;
-            header: {
-                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
-                Authorization: string;
-                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
-                "organization-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": {
-                    accountId?: number;
-                    uncategorizedTransactionIds?: number[];
-                    skipIds?: number[];
-                    limit?: number;
-                };
-            };
-        };
-        responses: {
-            /** @description Returns how many were accepted, which failed, and how many are left. */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        accepted: number;
-                        failed: {
-                            id: number;
-                            error: string;
-                        }[];
-                        remaining: number;
-                    };
-                };
-            };
-        };
-    };
     BankingCategorizeController_categorizeTransaction: {
         parameters: {
             query?: never;
@@ -30292,6 +30393,33 @@ export interface operations {
         };
         responses: {
             /** @description The bank transactions have been categorized successfully. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    BankingCategorizeController_acceptRecognizedTransactions: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Value must be 'Bearer <token>' where <token> is an API key prefixed with 'bc_' or a JWT token. */
+                Authorization: string;
+                /** @description Required if Authorization is a JWT token. The organization ID to operate within. */
+                "organization-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptRecognizedTransactionsDto"];
+            };
+        };
+        responses: {
+            /** @description Returns how many were accepted, which failed, and how many are left. */
             200: {
                 headers: {
                     [name: string]: unknown;

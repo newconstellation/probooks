@@ -21,7 +21,7 @@ type SubmitSuccessHandler = (
   values: ItemFormValues,
   form: FormikHelpers<ItemFormValues>,
   submitPayload: ItemFormSubmitPayload,
-  response: void,
+  response: { id: number } | undefined,
 ) => void;
 
 type SubmitErrorHandler = (
@@ -71,7 +71,7 @@ export function ItemFormFormik({
     setSubmitting(true);
 
     // Handle response succes.
-    const onSuccess = (response: void) => {
+    const onSuccess = (response: { id: number } | void) => {
       AppToaster.show({
         message: intl.get(
           isNewMode
@@ -86,7 +86,13 @@ export function ItemFormFormik({
       resetForm();
       setSubmitting(false);
 
-      safeInvoke(onSubmitSuccess, values, form, submitPayload, response);
+      safeInvoke(
+        onSubmitSuccess,
+        values,
+        form,
+        submitPayload,
+        response || undefined,
+      );
     };
     // Handle response error.
     const onError = (errors: unknown) => {

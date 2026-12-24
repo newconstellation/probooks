@@ -14,7 +14,7 @@ export default function ItemsListCell({
   column: { id, filterSellable, filterPurchasable, fieldProps, formGroupProps },
   row: { index },
   cell: { value: initialValue },
-  payload: { items, updateData, errors, autoFocus },
+  payload: { items, updateData, errors, autoFocus, itemType },
 }) {
   const fieldRef = useRef();
 
@@ -40,6 +40,7 @@ export default function ItemsListCell({
       <ItemsSuggest
         items={items}
         onItemSelect={handleItemSelected}
+        createItemType={itemType}
         selectedValue={initialValue}
         sellable={filterSellable}
         purchasable={filterPurchasable}

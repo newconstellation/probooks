@@ -3,7 +3,12 @@ import { Form } from 'formik';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import styled from 'styled-components';
-import { FormattedMessage as T, FFormGroup, FTextArea } from '@/components';
+import {
+  FormattedMessage as T,
+  FCheckbox,
+  FFormGroup,
+  FTextArea,
+} from '@/components';
 
 export interface PreferencesInvoicesFormProps {
   isSubmitting: boolean;
@@ -40,6 +45,20 @@ export function PreferencesInvoicesForm({
         fastField={true}
       >
         <FTextArea name={'termsConditions'} fastField={true} fill={true} />
+      </FFormGroup>
+
+      {/* ---------- Service lines ----------  */}
+      <FFormGroup
+        name={'serviceLines'}
+        label={intl.get('pref.invoices.serviceLines.field')}
+        helperText={intl.get('pref.invoices.serviceLines.hint')}
+        fastField={true}
+      >
+        <FCheckbox
+          name={'serviceLines'}
+          label={intl.get('pref.invoices.serviceLines.label')}
+          fastField={true}
+        />
       </FFormGroup>
 
       <CardFooterActions>

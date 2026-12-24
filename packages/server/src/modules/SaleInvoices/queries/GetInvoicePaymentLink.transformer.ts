@@ -182,6 +182,7 @@ class GetInvoicePaymentLinkEntryMetaTransformer extends ItemEntryTransformer {
       'total',
       'totalFormatted',
       'itemName',
+      'serviceDateFormatted',
       'description',
     ];
   };

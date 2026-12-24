@@ -19,6 +19,7 @@ import {
 
 interface InvoiceLine {
   item?: string;
+  date?: string;
   description?: string;
   quantity?: string;
   rate?: string;
@@ -68,6 +69,7 @@ export interface InvoicePaperTemplateProps extends PaperTemplateProps {
 
   // Entries
   lineItemLabel?: string;
+  lineDateLabel?: string;
   lineQuantityLabel?: string;
   lineRateLabel?: string;
   lineTotalLabel?: string;
@@ -156,6 +158,7 @@ export function InvoicePaperTemplate({
 
   // Entries
   lineItemLabel = 'Item',
+  lineDateLabel = 'Date',
   lineQuantityLabel = 'Qty',
   lineRateLabel = 'Rate',
   lineTotalLabel = 'Total',
@@ -266,6 +269,14 @@ export function InvoicePaperTemplate({
           <PaperTemplate.Table
             columns={[
               {
+                label: lineDateLabel,
+                accessor: 'date',
+                thStyle: { width: '90px' },
+                tdStyle: { whiteSpace: 'nowrap', verticalAlign: 'top' },
+                // Only invoices with dated lines get the column.
+                visible: lines.some((line) => !!line.date),
+              },
+              {
                 label: lineItemLabel,
                 accessor: (data) => (
                   <Stack spacing={2}>
@@ -275,7 +286,7 @@ export function InvoicePaperTemplate({
                     </Text>
                   </Stack>
                 ),
-                thStyle: { width: '60%' },
+                thStyle: { width: '55%' },
               },
               {
                 label: lineQuantityLabel,

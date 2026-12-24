@@ -12,10 +12,11 @@ const QuickCretaeItemDrawerContent = lazy(() =>
 interface QuickCreateItemDrawerProps {
   name: string;
   isOpen: boolean;
-  payload: { name?: string; quickActionEvent?: unknown } & Record<
-    string,
-    unknown
-  >;
+  payload: {
+    name?: string;
+    itemType?: string;
+    autofillRef?: number;
+  };
 }
 
 function QuickCreateItemDrawer({
@@ -32,7 +33,11 @@ function QuickCreateItemDrawer({
       payload={payload}
     >
       <DrawerSuspense>
-        <QuickCretaeItemDrawerContent itemName={payload.name} />
+        <QuickCretaeItemDrawerContent
+          itemName={payload.name}
+          itemType={payload.itemType}
+          autofillRef={payload.autofillRef}
+        />
       </DrawerSuspense>
     </Drawer>
   );

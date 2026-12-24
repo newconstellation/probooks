@@ -3,6 +3,7 @@ import { DiscountType } from '@/common/types/Discount';
 import { ApiProperty } from '@nestjs/swagger';
 import {
   IsArray,
+  IsDateString,
   IsEnum,
   IsIn,
   IsInt,
@@ -13,7 +14,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { ItemLinkDto } from '@/modules/Items/dtos/ItemLink.dto';
 
 export class ItemEntryBatchDto {
@@ -104,6 +105,18 @@ export class ItemEntryDto {
     example: 'This is a description',
   })
   description?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? null : value))
+  @IsDateString()
+  @ApiProperty({
+    description: 'The date the work of the item entry was done',
+    example: '2026-01-15',
+    required: false,
+    nullable: true,
+    type: String,
+  })
+  serviceDate?: string | null;
 
   @IsOptional()
   @IsNotEmpty()
@@ -209,6 +222,13 @@ export class ItemEntryDto {
   costAccountId?: number;
 
   // Formatted fields from transformer
+  @ApiProperty({
+    description: 'Formatted service date of the item entry',
+    example: '2026 Jan 15',
+    required: false,
+  })
+  serviceDateFormatted?: string;
+
   @ApiProperty({
     description: 'The computed amount of the item entry (quantity * rate)',
     example: 100,

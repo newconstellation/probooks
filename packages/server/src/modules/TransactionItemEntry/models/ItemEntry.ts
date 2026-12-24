@@ -15,6 +15,9 @@ export class ItemEntry extends BaseModel {
   public itemId: number;
   public description: string;
 
+  /** The day the work was done (`YYYY-MM-DD`). */
+  public serviceDate: string | null;
+
   public sellAccountId: number;
   public costAccountId: number;
 

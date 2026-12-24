@@ -17,6 +17,7 @@ import { transformToForm, transfromToSnakeCase } from '@/utils';
 const defaultValues: InvoicesPreferencesFormValues = {
   termsConditions: '',
   customerNotes: '',
+  serviceLines: false,
 };
 
 type PreferencesInvoiceFormPageInnerProps = Pick<
