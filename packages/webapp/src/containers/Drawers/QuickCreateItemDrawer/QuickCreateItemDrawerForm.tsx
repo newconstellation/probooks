@@ -14,7 +14,9 @@ import { withDrawerActions } from '@/containers/Drawer/withDrawerActions';
 import { ITEM_TYPE } from '@/containers/Entries/utils';
 import { useAddAutofillRef } from '@/hooks/state/autofill';
 
-const SERVICE_INCOME_SLUG = 'sales-of-service-income';
+// The income account service sales go to, best first. Books imported from
+// QuickBooks keep theirs in "Services", next to the unused default account.
+const SERVICE_INCOME_SLUGS = ['services', 'sales-of-service-income'];
 
 interface QuickCreateItemDrawerFormProps extends WithDrawerActionsProps {
   itemId?: number;
@@ -84,9 +86,13 @@ function QuickItemForm({
     if (itemType !== ITEM_TYPE.SELLABLE) {
       return { name: itemName ?? '' };
     }
+    const incomeAccounts = accounts.filter(
+      (account) => account.accountType === ACCOUNT_TYPE.INCOME,
+    );
     const incomeAccount =
-      accounts.find((account) => account.slug === SERVICE_INCOME_SLUG) ??
-      accounts.find((account) => account.accountType === ACCOUNT_TYPE.INCOME);
+      SERVICE_INCOME_SLUGS.map((slug) =>
+        incomeAccounts.find((account) => account.slug === slug),
+      ).find(Boolean) ?? incomeAccounts[0];
 
     return {
       name: itemName ?? '',
