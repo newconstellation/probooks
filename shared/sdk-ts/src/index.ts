@@ -50,6 +50,7 @@ export * from './payment-links';
 export * from './payment-services';
 export * from './plaid';
 export * from './stripe-integration';
+export * from './mail-settings';
 export * from './inventory-adjustments';
 export * from './inventory-cost';
 export * from './warehouse-transfers';

@@ -11,7 +11,8 @@ export class Mail {
   cc: string | string[];
   bcc: string | string[];
   replyTo: string | string[];
-  from: string = `${process.env.MAIL_FROM_NAME} ${process.env.MAIL_FROM_ADDRESS}`;
+  from: string | { name: string; address: string } =
+    `${process.env.MAIL_FROM_NAME} ${process.env.MAIL_FROM_ADDRESS}`;
   data: { [key: string]: string | number };
   attachments: IMailAttachment[];
 
@@ -65,10 +66,10 @@ export class Mail {
 
   /**
    * Sets from address to the mail.
-   * @param {string} from
+   * @param {string | object} from
    * @return {}
    */
-  setFrom(from: string) {
+  setFrom(from: string | { name: string; address: string }) {
     this.from = from;
     return this;
   }

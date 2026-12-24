@@ -42,6 +42,7 @@ import { ManualJournalEntryTrackingCategory } from '@/modules/TrackingCategories
 import { AccountTransactionTrackingCategory } from '@/modules/TrackingCategories/models/AccountTransactionTrackingCategory';
 import { AiConversation } from '@/modules/AiAssistant/models/AiConversation.model';
 import { AiMessage } from '@/modules/AiAssistant/models/AiMessage.model';
+import { MailSetting } from '@/modules/MailSettings/models/MailSetting.model';
 import { Model } from 'objection';
 import { ClsModule } from 'nestjs-cls';
 import { TenantUser } from './models/TenantUser.model';
@@ -90,6 +91,7 @@ const models = [
   AccountTransactionTrackingCategory,
   AiConversation,
   AiMessage,
+  MailSetting,
 ];
 
 /**

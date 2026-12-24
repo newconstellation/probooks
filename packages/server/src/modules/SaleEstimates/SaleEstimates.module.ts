@@ -30,7 +30,7 @@ import { GetSaleEstimatesService } from './queries/GetSaleEstimates.service';
 import { DynamicListModule } from '../DynamicListing/DynamicList.module';
 import { GetSaleEstimatePdf } from './queries/GetSaleEstimatePdf';
 import { MailNotificationModule } from '../MailNotification/MailNotification.module';
-import { MailModule } from '../Mail/Mail.module';
+import { MailSettingsModule } from '../MailSettings/MailSettings.module';
 import { SMSModule } from '../SMS/SMS.module';
 import { FeaturesModule } from '../Features/Features.module';
 import { ChromiumlyTenancyModule } from '../ChromiumlyTenancy/ChromiumlyTenancy.module';
@@ -56,7 +56,7 @@ import { SendSaleEstimateMailProcess } from './processes/SendSaleEstimateMail.pr
     TenancyDatabaseModule,
     DynamicListModule,
     MailNotificationModule,
-    MailModule,
+    MailSettingsModule,
     SMSModule,
     FeaturesModule,
     ChromiumlyTenancyModule,

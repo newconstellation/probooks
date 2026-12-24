@@ -9,6 +9,7 @@ import {
   Section,
   Text,
 } from '@react-email/components';
+import { MessageLines } from './MessageLines';
 import { EmailTemplateLayout } from './EmailTemplateLayout';
 import { EmailTemplate } from './EmailTemplate';
 
@@ -127,7 +128,7 @@ export const EstimatePaymentEmail: React.FC<
           </Row>
         </Section>
 
-        <Text style={estimateMessageStyle}>{message}</Text>
+        <Text style={estimateMessageStyle}><MessageLines text={message} /></Text>
         <Button
           href={viewEstimateButtonUrl}
           style={{

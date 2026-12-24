@@ -32,6 +32,10 @@ export const PreferencesMenu: PreferencesMenuItem[] = [
     href: '/preferences/payment-methods',
   },
   {
+    text: 'Email',
+    href: '/preferences/email',
+  },
+  {
     text: <T id={'preferences.estimates'} />,
     href: '/preferences/estimates',
   },

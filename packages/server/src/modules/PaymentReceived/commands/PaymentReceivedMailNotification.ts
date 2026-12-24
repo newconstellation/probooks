@@ -1,3 +1,4 @@
+import { applySignature } from '@/modules/MailSettings/utils';
 import { Queue } from 'bullmq';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Inject, Injectable } from '@nestjs/common';
@@ -22,7 +23,7 @@ import { PaymentReceiveMailOpts } from '../types/PaymentReceived.types';
 import { PaymentReceiveMailPresendEvent } from '../types/PaymentReceived.types';
 import { SendInvoiceMailDTO } from '@/modules/SaleInvoices/SaleInvoice.types';
 import { Mail } from '@/modules/Mail/Mail';
-import { MailTransporter } from '@/modules/Mail/MailTransporter.service';
+import { CompanyMailer } from '@/modules/MailSettings/CompanyMailer.service';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { GetPaymentReceivedMailTemplate } from '../queries/GetPaymentReceivedMailTemplate.service';
@@ -33,7 +34,7 @@ export class SendPaymentReceiveMailNotification {
     private readonly getPaymentService: GetPaymentReceivedService,
     private readonly contactMailNotification: ContactMailNotification,
     private readonly eventEmitter: EventEmitter2,
-    private readonly mailTransport: MailTransporter,
+    private readonly companyMailer: CompanyMailer,
     private readonly tenancyContext: TenancyContext,
     private readonly paymentMailTemplate: GetPaymentReceivedMailTemplate,
 
@@ -57,6 +58,8 @@ export class SendPaymentReceiveMailNotification {
     paymentReceivedId: number,
     messageOptions: PaymentReceiveMailOptsDTO,
   ): Promise<void> {
+    await this.companyMailer.assertCanSend();
+
     const tenant = await this.tenancyContext.getTenant();
     const user = await this.tenancyContext.getSystemUser();
 
@@ -99,13 +102,13 @@ export class SendPaymentReceiveMailNotification {
     const formatArgs = await this.textFormatter(paymentReceived.id);
 
     // Retrieves the default mail options.
-    const mailOptions =
+    const { signature, ...mailOptions } =
       await this.contactMailNotification.getDefaultMailOptions(
         paymentReceived.customerId,
       );
     return {
       ...mailOptions,
-      message: defaultContent,
+      message: applySignature(defaultContent, signature),
       subject: defaultSubject,
       attachPdf: true,
       formatArgs,
@@ -168,8 +171,6 @@ export class SendPaymentReceiveMailNotification {
     paymentReceiveId: number,
     messageDTO: SendInvoiceMailDTO,
   ) => {
-    const formatterArgs = await this.textFormatter(paymentReceiveId);
-
     // Default message options.
     const defaultMessageOpts = await this.getMailOptions(paymentReceiveId);
     // Parsed message opts with default options.
@@ -178,10 +179,7 @@ export class SendPaymentReceiveMailNotification {
       messageDTO,
     );
     // Formats the message options.
-    return this.contactMailNotification.formatMailOptions(
-      parsedMessageOpts,
-      formatterArgs,
-    );
+    return this.formattedMailOptions(paymentReceiveId, parsedMessageOpts);
   };
 
   /**
@@ -216,7 +214,7 @@ export class SendPaymentReceiveMailNotification {
       events.paymentReceive.onMailSend,
       eventPayload,
     );
-    await this.mailTransport.send(mail);
+    await this.companyMailer.sendToClient(mail);
 
     // Triggers `onPaymentReceiveMailSent` event.
     await this.eventEmitter.emitAsync(

@@ -1,3 +1,4 @@
+import { MailSettingsService } from '../MailSettings/MailSettings.service';
 import { Injectable } from '@nestjs/common';
 import { TenancyContext } from '../Tenancy/TenancyContext.service';
 import { ConfigService } from '@nestjs/config';
@@ -7,6 +8,7 @@ export class MailTenancy {
   constructor(
     private readonly tenancyContext: TenancyContext,
     private readonly config: ConfigService,
+    private readonly mailSettings: MailSettingsService,
   ) {}
 
   /**
@@ -14,14 +16,16 @@ export class MailTenancy {
    */
   public async senders() {
     const tenantMetadata = await this.tenancyContext.getTenantMetadata();
+    const setting = await this.mailSettings.find();
     const from = this.config.get('mail.from');
 
-    const fromAddress = typeof from === 'string' ? from : from?.address;
+    const fromAddress =
+      setting?.fromAddress ?? (typeof from === 'string' ? from : from?.address);
 
     return [
       {
         mail: fromAddress,
-        label: tenantMetadata.name,
+        label: setting?.fromName || tenantMetadata.name,
         primary: true,
       },
     ].filter((item) => item.mail);

@@ -13,7 +13,7 @@ import {
 } from '../SaleInvoice.types';
 import { ISaleInvoiceMailSend } from '../SaleInvoice.types';
 import { Mail } from '@/modules/Mail/Mail';
-import { MailTransporter } from '@/modules/Mail/MailTransporter.service';
+import { CompanyMailer } from '@/modules/MailSettings/CompanyMailer.service';
 import { SendSaleInvoiceMailJob, SendSaleInvoiceQueue } from '../constants';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 
@@ -23,13 +23,13 @@ export class SendSaleInvoiceMail {
    * @param {SaleInvoicePdf} invoicePdf - Sale invoice pdf service.
    * @param {SendSaleInvoiceMailCommon} invoiceMail - Sale invoice mail service.
    * @param {EventEmitter2} eventEmitter - Event emitter.
-   * @param {MailTransporter} mailTransporter - Mail transporter service.
+   * @param {CompanyMailer} companyMailer - Sends from the company's own account.
    */
   constructor(
     private readonly invoicePdf: SaleInvoicePdf,
     private readonly invoiceMail: SendSaleInvoiceMailCommon,
     private readonly eventEmitter: EventEmitter2,
-    private readonly mailTransporter: MailTransporter,
+    private readonly companyMailer: CompanyMailer,
     private readonly tenancyContect: TenancyContext,
 
     @InjectQueue(SendSaleInvoiceQueue) private readonly sendInvoiceQueue: Queue,
@@ -45,6 +45,8 @@ export class SendSaleInvoiceMail {
     messageOptions: SendInvoiceMailDTO,
     jobOptions?: JobsOptions,
   ) {
+    await this.companyMailer.assertCanSend();
+
     const tenant = await this.tenancyContect.getTenant();
     const user = await this.tenancyContect.getSystemUser();
 
@@ -139,7 +141,7 @@ export class SendSaleInvoiceMail {
     );
 
     try {
-      await this.mailTransporter.send(mail);
+      await this.companyMailer.sendToClient(mail);
     } catch (error) {
       console.error('Failed to send invoice mail:', error);
       throw error;

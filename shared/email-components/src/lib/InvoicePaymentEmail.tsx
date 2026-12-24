@@ -9,6 +9,7 @@ import {
   render,
 } from '@react-email/components';
 import isEmpty from 'lodash.isempty';
+import { MessageLines } from './MessageLines';
 import { EmailTemplateLayout } from './EmailTemplateLayout';
 import { EmailTemplate } from './EmailTemplate';
 
@@ -141,7 +142,7 @@ export const InvoicePaymentEmail: React.FC<
             </Row>
           </Section>
 
-          <Text style={invoiceMessageStyle}>{invoiceMessage}</Text>
+          <Text style={invoiceMessageStyle}><MessageLines text={invoiceMessage} /></Text>
           <Button
             href={viewInvoiceButtonUrl}
             style={{
