@@ -10,6 +10,8 @@ import { PdfTemplateModel } from '@/modules/PdfTemplate/models/PdfTemplate';
 import { events } from '@/common/events/events';
 import { InvoicePdfTemplateAttributes } from '../SaleInvoice.types';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
+import { SETTINGS_PROVIDER } from '@/modules/Settings/Settings.types';
+import { SettingsStore } from '@/modules/Settings/SettingsStore';
 
 @Injectable()
 export class SaleInvoicePdf {
@@ -24,6 +26,9 @@ export class SaleInvoicePdf {
 
     @Inject(PdfTemplateModel.name)
     private pdfTemplateModel: TenantModelProxy<typeof PdfTemplateModel>,
+
+    @Inject(SETTINGS_PROVIDER)
+    private readonly settingsStore: () => SettingsStore,
   ) {}
 
   /**
@@ -97,10 +102,18 @@ export class SaleInvoicePdf {
         templateId,
       );
 
+    // How to pay without a card (e.g. ACH), the same on every invoice.
+    const settingsStore = await this.settingsStore();
+    const paymentDetails = settingsStore.get(
+      { group: 'sales_invoices', key: 'payment_details' },
+      '',
+    );
+
     // Merge the branding template attributes with the invoice.
     return {
       ...brandingTemplate.attributes,
       ...transformInvoiceToPdfTemplate(invoice),
+      paymentDetails,
     };
   }
 }

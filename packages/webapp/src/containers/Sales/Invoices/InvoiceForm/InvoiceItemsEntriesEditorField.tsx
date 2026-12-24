@@ -12,7 +12,8 @@ import { TaxType } from '@/interfaces/TaxRates';
  * Invoice items entries editor field.
  */
 export function InvoiceItemsEntriesEditorField() {
-  const { items, taxRates, isServiceLines } = useInvoiceFormContext();
+  const { items, taxRates, isServiceLines, invoiceSettings } =
+    useInvoiceFormContext();
 
   return (
     <FastField
@@ -39,6 +40,7 @@ export function InvoiceItemsEntriesEditorField() {
           currencyCode={values.currencyCode}
           isInclusiveTax={values.inclusiveExclusiveTax === TaxType.Inclusive}
           batchMode="sale"
+          workHoursDefaults={invoiceSettings}
           {...getInvoiceLineColumns(isServiceLines, initialValues.entries)}
         />
       )}

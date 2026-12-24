@@ -8372,6 +8372,41 @@ export interface components {
              */
             serviceDate?: string | null;
             /**
+             * @description The time the work of the item entry started
+             * @example 06:00
+             */
+            workStart?: string | null;
+            /**
+             * @description The time the work ended, on the next day when not after the start
+             * @example 02:00
+             */
+            workEnd?: string | null;
+            /**
+             * @description The day rate, covering the hours before overtime
+             * @example 800
+             */
+            dayRate?: number | null;
+            /**
+             * @description The hours after which overtime starts
+             * @example 10
+             */
+            overtimeAfter?: number | null;
+            /**
+             * @description The overtime rate per hour, 1.5x the base hour when empty
+             * @example 120
+             */
+            overtimeRate?: number | null;
+            /**
+             * @description The hours after which double time starts
+             * @example 14
+             */
+            doubleTimeAfter?: number | null;
+            /**
+             * @description The double time rate per hour, 2x the base hour when empty
+             * @example 160
+             */
+            doubleTimeRate?: number | null;
+            /**
              * @description The tax code of the item entry
              * @example 123456
              */
@@ -8428,6 +8463,18 @@ export interface components {
              * @example 2026 Jan 15
              */
             serviceDateFormatted?: string;
+            /**
+             * @description Formatted hours worked of the item entry
+             * @example 6:00 AM – 2:00 AM (20 hours)
+             */
+            workHoursFormatted?: string;
+            /**
+             * @description How the hours worked are billed, one text per rate
+             * @example [
+             *       "Day rate (10 hours): $800.00"
+             *     ]
+             */
+            workRatesFormatted?: string[];
             /**
              * @description The computed amount of the item entry (quantity * rate)
              * @example 100
@@ -10164,6 +10211,10 @@ export interface components {
             itemName: string;
             /** @description Formatted service date */
             serviceDateFormatted?: string;
+            /** @description Formatted hours worked */
+            workHoursFormatted?: string;
+            /** @description How the hours worked are billed, one text per rate */
+            workRatesFormatted?: string[];
             /** @description Quantity */
             quantity: number;
             /** @description Formatted quantity */
@@ -13585,6 +13636,41 @@ export interface components {
              */
             serviceDate?: string | null;
             /**
+             * @description The time the work of the item entry started
+             * @example 06:00
+             */
+            workStart?: string | null;
+            /**
+             * @description The time the work ended, on the next day when not after the start
+             * @example 02:00
+             */
+            workEnd?: string | null;
+            /**
+             * @description The day rate, covering the hours before overtime
+             * @example 800
+             */
+            dayRate?: number | null;
+            /**
+             * @description The hours after which overtime starts
+             * @example 10
+             */
+            overtimeAfter?: number | null;
+            /**
+             * @description The overtime rate per hour, 1.5x the base hour when empty
+             * @example 120
+             */
+            overtimeRate?: number | null;
+            /**
+             * @description The hours after which double time starts
+             * @example 14
+             */
+            doubleTimeAfter?: number | null;
+            /**
+             * @description The double time rate per hour, 2x the base hour when empty
+             * @example 160
+             */
+            doubleTimeRate?: number | null;
+            /**
              * @description The tax code of the item entry
              * @example 123456
              */
@@ -13641,6 +13727,18 @@ export interface components {
              * @example 2026 Jan 15
              */
             serviceDateFormatted?: string;
+            /**
+             * @description Formatted hours worked of the item entry
+             * @example 6:00 AM – 2:00 AM (20 hours)
+             */
+            workHoursFormatted?: string;
+            /**
+             * @description How the hours worked are billed, one text per rate
+             * @example [
+             *       "Day rate (10 hours): $800.00"
+             *     ]
+             */
+            workRatesFormatted?: string[];
             /**
              * @description The computed amount of the item entry (quantity * rate)
              * @example 100

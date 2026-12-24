@@ -1,3 +1,4 @@
+import { formatWorkHours, formatWorkRates } from '@bigcapital/utils';
 import { Transformer } from '../Transformer/Transformer';
 import { ItemEntry } from './models/ItemEntry';
 
@@ -16,6 +17,8 @@ export class ItemEntryTransformer extends Transformer<
   public includeAttributes = (): string[] => {
     return [
       'serviceDateFormatted',
+      'workHoursFormatted',
+      'workRatesFormatted',
       'quantityFormatted',
       'rateFormatted',
       'discountFormatted',
@@ -30,6 +33,26 @@ export class ItemEntryTransformer extends Transformer<
    */
   protected serviceDateFormatted = (entry: ItemEntry): string => {
     return this.formatDate(entry.serviceDate);
+  };
+
+  /**
+   * Retrieves the formatted hours worked of item entry.
+   * @param {IItemEntry} entry
+   * @returns {string}
+   */
+  protected workHoursFormatted = (entry: ItemEntry): string => {
+    return formatWorkHours(entry.workStart, entry.workEnd);
+  };
+
+  /**
+   * Retrieves how the hours worked are billed, one text per rate.
+   * @param {IItemEntry} entry
+   * @returns {string[]}
+   */
+  protected workRatesFormatted = (entry: ItemEntry): string[] => {
+    return formatWorkRates(entry, (amount) =>
+      this.formatMoney(amount, { currencyCode: this.context.currencyCode }),
+    );
   };
 
   /**

@@ -12,6 +12,7 @@ import {
   useComposeRowsOnNewRow,
   useComposeRowsOnUpdateTableRow,
 } from './utils';
+import type { WorkHoursDefaults } from './workHoursUtils';
 import type { ItemEntry } from '@/interfaces/ItemEntries';
 import type { Item, TaxRate } from '@bigcapital/sdk-ts';
 import { DataTableEditable } from '@/components';
@@ -29,6 +30,7 @@ interface ItemsEntriesTableProps {
   enableTaxRates?: boolean;
   enableDiscount?: boolean;
   serviceLines?: boolean;
+  workHoursDefaults?: WorkHoursDefaults;
   items?: Item[];
   itemType?: string;
   errors?: unknown;
@@ -89,6 +91,7 @@ function ItemEntriesTableRoot() {
     taxRates,
     itemType,
     batchMode,
+    workHoursDefaults,
   } = useItemEntriesTableContext();
 
   // Editiable items entries columns.
@@ -156,6 +159,7 @@ function ItemEntriesTableRoot() {
         currencyCode,
         batchMode,
         itemType,
+        workHoursDefaults,
       }}
     />
   );

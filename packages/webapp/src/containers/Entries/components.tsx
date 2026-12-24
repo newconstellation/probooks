@@ -3,6 +3,7 @@ import { Popover2 } from '@blueprintjs/popover2';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useItemEntriesTableContext } from './ItemEntriesTableProvider';
+import { WorkHoursCell } from './WorkHoursCell';
 import type { Batch } from '@/ee/batches/hooks/query/queries';
 import type { ItemEntryBatchAllocation } from '@/interfaces/ItemEntries';
 import type { Tooltip2Props } from '@blueprintjs/popover2';
@@ -218,6 +219,26 @@ function BatchQuantityCell(props: any) {
 BatchQuantityCell.cellType = NumericInputCell.cellType;
 
 /**
+ * Rate cell of service lines. The rate of a line billed by its hours is worked
+ * out from them, so it's changed there.
+ */
+function ServiceRateCell(props: any) {
+  const { row, column } = props;
+
+  return (
+    <MoneyFieldCell
+      {...props}
+      column={
+        row.original.workHoursEnabled
+          ? { ...column, moneyInputGroupProps: { disabled: true } }
+          : column
+      }
+    />
+  );
+}
+ServiceRateCell.cellType = MoneyFieldCell.cellType;
+
+/**
  * Retrieve editable items entries columns.
  */
 export function useEditableItemsEntriesColumns() {
@@ -260,6 +281,18 @@ export function useEditableItemsEntriesColumns() {
         className: 'description',
         width: 120,
       },
+      ...(serviceLines
+        ? [
+            {
+              Header: intl.get('work_hours'),
+              id: 'workHours',
+              accessor: 'workHoursEnabled',
+              Cell: WorkHoursCell,
+              disableSortBy: true,
+              width: 130,
+            },
+          ]
+        : []),
       {
         Header: intl.get('quantity'),
         accessor: 'quantity',
@@ -271,7 +304,7 @@ export function useEditableItemsEntriesColumns() {
       {
         Header: intl.get('rate'),
         accessor: 'rate',
-        Cell: MoneyFieldCell,
+        Cell: serviceLines ? ServiceRateCell : MoneyFieldCell,
         disableSortBy: true,
         width: 70,
         align: Align.Right,

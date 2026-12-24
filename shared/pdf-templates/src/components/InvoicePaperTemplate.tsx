@@ -20,6 +20,8 @@ import {
 interface InvoiceLine {
   item?: string;
   date?: string;
+  hours?: string;
+  hoursRates?: string[];
   description?: string;
   quantity?: string;
   rate?: string;
@@ -120,6 +122,10 @@ export interface InvoicePaperTemplateProps extends PaperTemplateProps {
   showStatement?: boolean;
   statement?: string;
 
+  // Payment details
+  paymentDetailsLabel?: string;
+  paymentDetails?: string;
+
   lines?: Array<InvoiceLine>;
   taxes?: Array<InvoiceTaxLine>;
 }
@@ -214,6 +220,10 @@ export function InvoicePaperTemplate({
   statementLabel = 'Statement',
   showStatement = true,
   statement = DefaultPdfTemplateStatement,
+
+  // # Payment details
+  paymentDetailsLabel = 'Payment Details',
+  paymentDetails = '',
   ...props
 }: InvoicePaperTemplateProps) {
   return (
@@ -284,6 +294,13 @@ export function InvoicePaperTemplate({
                     <Text color={'#5f6b7c'} fontSize={12}>
                       {data.description}
                     </Text>
+                    {[data.hours, ...(data.hoursRates ?? [])]
+                      .filter(Boolean)
+                      .map((text) => (
+                        <Text key={text} color={'#5f6b7c'} fontSize={12}>
+                          {text}
+                        </Text>
+                      ))}
                   </Stack>
                 ),
                 thStyle: { width: '55%' },
@@ -361,6 +378,12 @@ export function InvoicePaperTemplate({
         </Stack>
 
         <Stack spacing={0}>
+          {paymentDetails && (
+            <PaperTemplate.Statement label={paymentDetailsLabel}>
+              <div style={{ whiteSpace: 'pre-line' }}>{paymentDetails}</div>
+            </PaperTemplate.Statement>
+          )}
+
           {showTermsConditions && termsConditions && (
             <PaperTemplate.Statement label={termsConditionsLabel}>
               {termsConditions}

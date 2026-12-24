@@ -1,4 +1,5 @@
 import React, { createContext } from 'react';
+import type { WorkHoursDefaults } from './workHoursUtils';
 import type { ItemEntry } from '@/interfaces/ItemEntries';
 import type { TaxRate } from '@bigcapital/sdk-ts';
 
@@ -28,6 +29,8 @@ export interface ItemEntriesTableContextValue {
   enableDiscount?: boolean;
   /* Service lines: a date on each line and "Service" instead of "Product". */
   serviceLines?: boolean;
+  /* The hours after which overtime and double time start on new lines. */
+  workHoursDefaults?: WorkHoursDefaults;
   /* The items list used on the item cell suggestions. */
   items?: unknown[];
   /* The type of the items entries (sellable/purchasable). */

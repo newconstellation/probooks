@@ -58,6 +58,7 @@ export const useInvoiceReadonlyEntriesColumns = () => {
   // Service lines show dates and leave out an unused discount.
   const { data: invoiceSettings } = useSettingsInvoices();
   const isServiceLines = !!invoiceSettings?.serviceLines;
+  const hasWorkHours = entries.some((entry) => !!entry.workHoursFormatted);
   const hasDates = entries.some((entry) => !!entry.serviceDate);
   const hasDiscount = entries.some((entry) => Number(entry.discount) > 0);
   const showDiscount = !isServiceLines || hasDiscount;
@@ -102,6 +103,18 @@ export const useInvoiceReadonlyEntriesColumns = () => {
         disableSortBy: true,
         textOverview: true,
       },
+      ...(hasWorkHours
+        ? [
+            {
+              Header: intl.get('work_hours'),
+              accessor: 'workHoursFormatted',
+              Cell: TextOverviewTooltipCell,
+              disableSortBy: true,
+              textOverview: true,
+              width: 150,
+            },
+          ]
+        : []),
       {
         Header: intl.get('quantity'),
         accessor: 'quantityFormatted',
@@ -152,7 +165,14 @@ export const useInvoiceReadonlyEntriesColumns = () => {
         }),
       },
     ],
-    [entries, hasDates, isBatchTrackingEnabled, isServiceLines, showDiscount],
+    [
+      entries,
+      hasDates,
+      hasWorkHours,
+      isBatchTrackingEnabled,
+      isServiceLines,
+      showDiscount,
+    ],
   );
 };
 

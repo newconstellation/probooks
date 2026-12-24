@@ -2,6 +2,7 @@ import * as FF from 'fp-ts/function';
 import { sumBy, isEmpty, last, keyBy, groupBy } from 'lodash';
 import React, { useCallback } from 'react';
 import { useItemEntriesTableContext } from './ItemEntriesTableProvider';
+import { applyItemToWorkHours } from './workHoursUtils';
 import type { ItemEntry } from '@/interfaces/ItemEntries';
 import type { TaxRate } from '@bigcapital/sdk-ts';
 import { useItem } from '@/hooks/query';
@@ -255,7 +256,10 @@ export const useComposeRowsOnNewRow = () => {
         rows,
         updateTableRow(
           rowIndex,
-          isTaxHidden ? { ...newRow, taxRateId: undefined } : newRow,
+          applyItemToWorkHours(
+            rows[rowIndex],
+            isTaxHidden ? { ...newRow, taxRateId: undefined } : newRow,
+          ),
         ),
         updateItemsEntriesTotal,
         orderingLinesIndexes,

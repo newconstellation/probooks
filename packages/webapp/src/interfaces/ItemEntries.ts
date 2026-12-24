@@ -12,6 +12,15 @@ export interface ItemEntry {
   itemId: number;
   description: string;
   serviceDate?: string | null;
+  /** Bills the line by its hours. Only kept in the form. */
+  workHoursEnabled?: boolean;
+  workStart?: string | null;
+  workEnd?: string | null;
+  dayRate?: string | number | null;
+  overtimeAfter?: string | number | null;
+  overtimeRate?: string | number | null;
+  doubleTimeAfter?: string | number | null;
+  doubleTimeRate?: string | number | null;
   quantity: number;
   rate: number;
   discount: number;

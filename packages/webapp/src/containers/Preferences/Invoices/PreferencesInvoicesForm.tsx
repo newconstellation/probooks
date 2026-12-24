@@ -3,15 +3,18 @@ import { Form } from 'formik';
 import intl from 'react-intl-universal';
 import { useHistory } from 'react-router-dom';
 import styled from 'styled-components';
+import type { InvoicesPreferencesFormValues } from './types';
 import {
   FormattedMessage as T,
   FCheckbox,
   FFormGroup,
+  FInputGroup,
   FTextArea,
 } from '@/components';
 
 export interface PreferencesInvoicesFormProps {
   isSubmitting: boolean;
+  values: InvoicesPreferencesFormValues;
 }
 
 /**
@@ -19,6 +22,7 @@ export interface PreferencesInvoicesFormProps {
  */
 export function PreferencesInvoicesForm({
   isSubmitting,
+  values,
 }: PreferencesInvoicesFormProps) {
   const history = useHistory();
 
@@ -59,6 +63,37 @@ export function PreferencesInvoicesForm({
           label={intl.get('pref.invoices.serviceLines.label')}
           fastField={true}
         />
+      </FFormGroup>
+
+      {/* ---------- Overtime & double time ----------  */}
+      {values.serviceLines && (
+        <>
+          <FFormGroup
+            name={'overtimeAfter'}
+            label={intl.get('pref.invoices.overtimeAfter.field')}
+            fastField={true}
+          >
+            <FInputGroup name={'overtimeAfter'} fastField={true} />
+          </FFormGroup>
+          <FFormGroup
+            name={'doubleTimeAfter'}
+            label={intl.get('pref.invoices.doubleTimeAfter.field')}
+            helperText={intl.get('pref.invoices.doubleTimeAfter.hint')}
+            fastField={true}
+          >
+            <FInputGroup name={'doubleTimeAfter'} fastField={true} />
+          </FFormGroup>
+        </>
+      )}
+
+      {/* ---------- Payment details ----------  */}
+      <FFormGroup
+        name={'paymentDetails'}
+        label={intl.get('pref.invoices.paymentDetails.field')}
+        helperText={intl.get('pref.invoices.paymentDetails.hint')}
+        fastField={true}
+      >
+        <FTextArea name={'paymentDetails'} fastField={true} fill={true} />
       </FFormGroup>
 
       <CardFooterActions>
