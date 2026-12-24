@@ -47,6 +47,16 @@ export class PaymentLinkEntryDto {
   @ApiProperty({ description: 'Formatted service date', required: false })
   serviceDateFormatted?: string;
 
+  @ApiProperty({ description: 'Formatted hours worked', required: false })
+  workHoursFormatted?: string;
+
+  @ApiProperty({
+    description: 'How the hours worked are billed, one text per rate',
+    required: false,
+    type: [String],
+  })
+  workRatesFormatted?: string[];
+
   @ApiProperty({ description: 'Quantity' })
   quantity: number;
 

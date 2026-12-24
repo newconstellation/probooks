@@ -11,6 +11,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -117,6 +118,96 @@ export class ItemEntryDto {
     type: String,
   })
   serviceDate?: string | null;
+
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? null : value))
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+  @ApiProperty({
+    description: 'The time the work of the item entry started',
+    example: '06:00',
+    required: false,
+    nullable: true,
+    type: String,
+  })
+  workStart?: string | null;
+
+  @IsOptional()
+  @Transform(({ value }) => (value === '' ? null : value))
+  @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)
+  @ApiProperty({
+    description:
+      'The time the work ended, on the next day when not after the start',
+    example: '02:00',
+    required: false,
+    nullable: true,
+    type: String,
+  })
+  workEnd?: string | null;
+
+  @IsOptional()
+  @ToNumber()
+  @IsNumber()
+  @Min(0)
+  @ApiProperty({
+    description: 'The day rate, covering the hours before overtime',
+    example: 800,
+    required: false,
+    nullable: true,
+    type: Number,
+  })
+  dayRate?: number | null;
+
+  @IsOptional()
+  @ToNumber()
+  @IsNumber()
+  @Min(0)
+  @ApiProperty({
+    description: 'The hours after which overtime starts',
+    example: 10,
+    required: false,
+    nullable: true,
+    type: Number,
+  })
+  overtimeAfter?: number | null;
+
+  @IsOptional()
+  @ToNumber()
+  @IsNumber()
+  @Min(0)
+  @ApiProperty({
+    description: 'The overtime rate per hour, 1.5x the base hour when empty',
+    example: 120,
+    required: false,
+    nullable: true,
+    type: Number,
+  })
+  overtimeRate?: number | null;
+
+  @IsOptional()
+  @ToNumber()
+  @IsNumber()
+  @Min(0)
+  @ApiProperty({
+    description: 'The hours after which double time starts',
+    example: 14,
+    required: false,
+    nullable: true,
+    type: Number,
+  })
+  doubleTimeAfter?: number | null;
+
+  @IsOptional()
+  @ToNumber()
+  @IsNumber()
+  @Min(0)
+  @ApiProperty({
+    description: 'The double time rate per hour, 2x the base hour when empty',
+    example: 160,
+    required: false,
+    nullable: true,
+    type: Number,
+  })
+  doubleTimeRate?: number | null;
 
   @IsOptional()
   @IsNotEmpty()
@@ -228,6 +319,21 @@ export class ItemEntryDto {
     required: false,
   })
   serviceDateFormatted?: string;
+
+  @ApiProperty({
+    description: 'Formatted hours worked of the item entry',
+    example: '6:00 AM – 2:00 AM (20 hours)',
+    required: false,
+  })
+  workHoursFormatted?: string;
+
+  @ApiProperty({
+    description: 'How the hours worked are billed, one text per rate',
+    example: ['Day rate (10 hours): $800.00'],
+    required: false,
+    type: [String],
+  })
+  workRatesFormatted?: string[];
 
   @ApiProperty({
     description: 'The computed amount of the item entry (quantity * rate)',

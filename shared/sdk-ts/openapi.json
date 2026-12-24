@@ -33060,6 +33060,48 @@
             "example": "2026-01-15",
             "nullable": true
           },
+          "workStart": {
+            "type": "string",
+            "description": "The time the work of the item entry started",
+            "example": "06:00",
+            "nullable": true
+          },
+          "workEnd": {
+            "type": "string",
+            "description": "The time the work ended, on the next day when not after the start",
+            "example": "02:00",
+            "nullable": true
+          },
+          "dayRate": {
+            "type": "number",
+            "description": "The day rate, covering the hours before overtime",
+            "example": 800,
+            "nullable": true
+          },
+          "overtimeAfter": {
+            "type": "number",
+            "description": "The hours after which overtime starts",
+            "example": 10,
+            "nullable": true
+          },
+          "overtimeRate": {
+            "type": "number",
+            "description": "The overtime rate per hour, 1.5x the base hour when empty",
+            "example": 120,
+            "nullable": true
+          },
+          "doubleTimeAfter": {
+            "type": "number",
+            "description": "The hours after which double time starts",
+            "example": 14,
+            "nullable": true
+          },
+          "doubleTimeRate": {
+            "type": "number",
+            "description": "The double time rate per hour, 2x the base hour when empty",
+            "example": 160,
+            "nullable": true
+          },
           "taxCode": {
             "type": "string",
             "description": "The tax code of the item entry",
@@ -33121,6 +33163,21 @@
             "type": "string",
             "description": "Formatted service date of the item entry",
             "example": "2026 Jan 15"
+          },
+          "workHoursFormatted": {
+            "type": "string",
+            "description": "Formatted hours worked of the item entry",
+            "example": "6:00 AM – 2:00 AM (20 hours)"
+          },
+          "workRatesFormatted": {
+            "description": "How the hours worked are billed, one text per rate",
+            "example": [
+              "Day rate (10 hours): $800.00"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "amount": {
             "type": "number",
@@ -35797,6 +35854,17 @@
           "serviceDateFormatted": {
             "type": "string",
             "description": "Formatted service date"
+          },
+          "workHoursFormatted": {
+            "type": "string",
+            "description": "Formatted hours worked"
+          },
+          "workRatesFormatted": {
+            "description": "How the hours worked are billed, one text per rate",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "quantity": {
             "type": "number",
@@ -41174,6 +41242,48 @@
             "example": "2026-01-15",
             "nullable": true
           },
+          "workStart": {
+            "type": "string",
+            "description": "The time the work of the item entry started",
+            "example": "06:00",
+            "nullable": true
+          },
+          "workEnd": {
+            "type": "string",
+            "description": "The time the work ended, on the next day when not after the start",
+            "example": "02:00",
+            "nullable": true
+          },
+          "dayRate": {
+            "type": "number",
+            "description": "The day rate, covering the hours before overtime",
+            "example": 800,
+            "nullable": true
+          },
+          "overtimeAfter": {
+            "type": "number",
+            "description": "The hours after which overtime starts",
+            "example": 10,
+            "nullable": true
+          },
+          "overtimeRate": {
+            "type": "number",
+            "description": "The overtime rate per hour, 1.5x the base hour when empty",
+            "example": 120,
+            "nullable": true
+          },
+          "doubleTimeAfter": {
+            "type": "number",
+            "description": "The hours after which double time starts",
+            "example": 14,
+            "nullable": true
+          },
+          "doubleTimeRate": {
+            "type": "number",
+            "description": "The double time rate per hour, 2x the base hour when empty",
+            "example": 160,
+            "nullable": true
+          },
           "taxCode": {
             "type": "string",
             "description": "The tax code of the item entry",
@@ -41235,6 +41345,21 @@
             "type": "string",
             "description": "Formatted service date of the item entry",
             "example": "2026 Jan 15"
+          },
+          "workHoursFormatted": {
+            "type": "string",
+            "description": "Formatted hours worked of the item entry",
+            "example": "6:00 AM – 2:00 AM (20 hours)"
+          },
+          "workRatesFormatted": {
+            "description": "How the hours worked are billed, one text per rate",
+            "example": [
+              "Day rate (10 hours): $800.00"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "amount": {
             "type": "number",

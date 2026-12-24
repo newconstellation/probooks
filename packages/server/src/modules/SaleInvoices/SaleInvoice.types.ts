@@ -227,6 +227,8 @@ export interface InvoicePdfLine {
   item: string;
   description: string;
   date?: string;
+  hours?: string;
+  hoursRates?: string[];
   rate: string;
   quantity: string;
   total: string;
@@ -303,6 +305,8 @@ export interface InvoicePdfTemplateAttributes {
   statementLabel: string;
   showStatement: boolean;
   statement: string;
+
+  paymentDetails?: string;
 }
 
 export interface SaleInvoiceSendMailData {

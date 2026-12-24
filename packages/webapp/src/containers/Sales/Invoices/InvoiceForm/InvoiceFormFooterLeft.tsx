@@ -11,12 +11,19 @@ import { MastercardIcon } from '@/icons/Mastercard';
 import { VisaIcon } from '@/icons/Visa';
 
 export function InvoiceFormFooterLeft() {
-  const { paymentServices } = useInvoiceFormContext();
+  const { paymentServices, invoiceSettings, isServiceLines } =
+    useInvoiceFormContext();
   const history = useHistory();
 
   const handleSetupPaymentsClick = () => {
     history.push('/preferences/payment-methods');
   };
+
+  const handleEditPaymentDetailsClick = () => {
+    history.push('/preferences/invoices');
+  };
+
+  const paymentDetails = invoiceSettings?.paymentDetails as string | undefined;
 
   return (
     <Stack spacing={20}>
@@ -77,6 +84,30 @@ export function InvoiceFormFooterLeft() {
           )}
         </PaymentOptionsText>
       </PaymentOptionsFormGroup>
+
+      {/* --------- Payment details --------- */}
+      {(isServiceLines || paymentDetails) && (
+        <PaymentOptionsFormGroup
+          label={intl.get('invoice_form.payment_details.label')}
+          name={'paymentDetails'}
+        >
+          <PaymentDetailsText>
+            {paymentDetails || intl.get('invoice_form.payment_details.empty')}{' '}
+            <PaymentOptionsButton
+              intent={Intent.PRIMARY}
+              onClick={handleEditPaymentDetailsClick}
+              small
+              minimal
+            >
+              {intl.get(
+                paymentDetails
+                  ? 'invoice_form.payment_details.edit'
+                  : 'invoice_form.payment_details.add',
+              )}
+            </PaymentOptionsButton>
+          </PaymentDetailsText>
+        </PaymentOptionsFormGroup>
+      )}
     </Stack>
   );
 }
@@ -119,6 +150,12 @@ const PaymentOptionsText = styled(Box)`
   font-size: 13px;
   display: inline-flex;
   align-items: center;
+  color: var(--color-muted-text);
+`;
+
+const PaymentDetailsText = styled(Box)`
+  font-size: 13px;
+  white-space: pre-line;
   color: var(--color-muted-text);
 `;
 

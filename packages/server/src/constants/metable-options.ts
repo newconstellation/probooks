@@ -147,6 +147,17 @@ export const SettingsOptions = {
     service_lines: {
       type: 'boolean',
     },
+    // The hours after which overtime and double time start on service lines.
+    overtime_after: {
+      type: 'number',
+    },
+    double_time_after: {
+      type: 'number',
+    },
+    // How to pay the company directly (e.g. ACH), printed on its invoices.
+    payment_details: {
+      type: 'string',
+    },
     table_size: {
       type: 'string',
     },

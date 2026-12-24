@@ -37,6 +37,8 @@ export const transformInvoiceToPdfTemplate = (
       item: entry.item.name,
       description: entry.description,
       date: entry.serviceDateFormatted,
+      hours: entry.workHoursFormatted,
+      hoursRates: entry.workRatesFormatted,
       rate: entry.rateFormatted,
       quantity: entry.quantityFormatted,
       total: entry.totalFormatted,

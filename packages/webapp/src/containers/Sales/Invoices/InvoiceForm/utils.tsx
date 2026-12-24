@@ -6,6 +6,7 @@ import moment from 'moment';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useInvoiceFormContext } from './InvoiceFormProvider';
+import type { WorkHoursRow } from '@/containers/Entries/workHoursUtils';
 import type { Batch } from '@/ee/batches/hooks/query/queries';
 import type { ItemEntryBatchAllocation } from '@/interfaces/ItemEntries';
 import type { SaleInvoice, CreateSaleInvoiceBody } from '@bigcapital/sdk-ts';
@@ -25,6 +26,10 @@ import {
   assignEntriesTaxAmount,
   getEntriesTotal,
 } from '@/containers/Entries/utils';
+import {
+  emptyWorkHours,
+  getWorkHoursRequest,
+} from '@/containers/Entries/workHoursUtils';
 import { getEntryBatchRequest } from '@/ee/batches/components/utils';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
 import { TaxType } from '@/interfaces/TaxRates';
@@ -38,7 +43,7 @@ import {
 
 export const MIN_LINES_NUMBER = 1;
 
-export type InvoiceEntry = {
+export type InvoiceEntry = WorkHoursRow & {
   index: number;
   itemId: string | number;
   rate: string | number;
@@ -116,6 +121,7 @@ export const defaultInvoiceEntry: InvoiceEntry = {
   quantity: '',
   description: '',
   serviceDate: '',
+  ...emptyWorkHours,
   amount: '',
   taxRateId: '',
   taxRate: '',
@@ -178,6 +184,7 @@ export function transformToEditForm(
   const initialEntries = [
     ...invoice.entries.map((entry) => ({
       ...transformToForm(entry, defaultInvoiceEntry),
+      workHoursEnabled: !!(entry.workStart && entry.workEnd),
     })),
     ...repeatValue(
       defaultInvoiceEntry,
@@ -306,6 +313,7 @@ const transformEntriesToRequest = (entries: InvoiceEntry[]) => {
     );
     return {
       ...rest,
+      ...getWorkHoursRequest(entry),
       ...getEntryBatchRequest(entry),
     };
   });

@@ -32,6 +32,8 @@ export function PaymentInvoicePreviewContent() {
               item: entry.itemName,
               description: entry.description,
               date: entry.serviceDateFormatted,
+              hours: entry.workHoursFormatted,
+              hoursRates: entry.workRatesFormatted,
               quantity: entry.quantityFormatted,
               rate: entry.rateFormatted,
               total: entry.totalFormatted,

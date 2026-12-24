@@ -4,7 +4,7 @@ import * as FF from 'fp-ts/function';
 import { useEffect } from 'react';
 import intl from 'react-intl-universal';
 import { transferObjectOptionsToArray } from '../Accountant/utils';
-import { PreferencesInvoiceFormSchema } from './PreferencesInvoiceForm.schema';
+import { getPreferencesInvoiceFormSchema } from './PreferencesInvoiceForm.schema';
 import { usePreferencesInvoiceFormContext } from './PreferencesInvoiceFormBoot';
 import { PreferencesInvoicesForm } from './PreferencesInvoicesForm';
 import type { InvoicesPreferencesFormValues } from './types';
@@ -18,6 +18,9 @@ const defaultValues: InvoicesPreferencesFormValues = {
   termsConditions: '',
   customerNotes: '',
   serviceLines: false,
+  overtimeAfter: 10,
+  doubleTimeAfter: 14,
+  paymentDetails: '',
 };
 
 type PreferencesInvoiceFormPageInnerProps = Pick<
@@ -74,7 +77,7 @@ function PreferencesInvoiceFormPageInner({
   return (
     <Formik<InvoicesPreferencesFormValues>
       initialValues={initialValues}
-      validationSchema={PreferencesInvoiceFormSchema}
+      validationSchema={getPreferencesInvoiceFormSchema}
       onSubmit={handleFormSubmit}
       component={PreferencesInvoicesForm}
     />

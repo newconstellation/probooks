@@ -18,6 +18,15 @@ export class ItemEntry extends BaseModel {
   /** The day the work was done (`YYYY-MM-DD`). */
   public serviceDate: string | null;
 
+  /** The hours worked (`HH:mm`) and the rates the line's rate comes from. */
+  public workStart: string | null;
+  public workEnd: string | null;
+  public dayRate: number | null;
+  public overtimeAfter: number | null;
+  public overtimeRate: number | null;
+  public doubleTimeAfter: number | null;
+  public doubleTimeRate: number | null;
+
   public sellAccountId: number;
   public costAccountId: number;
 
