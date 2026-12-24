@@ -7187,8 +7187,18 @@
       "post": {
         "operationId": "StripeIntegrationController_connectOwnAccount",
         "summary": "Connect own Stripe account",
-        "description": "Links the Stripe account that owns the server secret key, so invoices can be paid online without Stripe Connect.",
+        "description": "Links this company's own Stripe account (from the keys in the body) or, without keys, the server's Stripe account, so invoices can be paid online without Stripe Connect.",
         "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectOwnStripeAccountBodyDto"
+              }
+            }
+          }
+        },
         "responses": {
           "201": {
             "description": "Successfully connected the Stripe account"
@@ -36177,6 +36187,21 @@
           "url"
         ]
       },
+      "ConnectOwnStripeAccountBodyDto": {
+        "type": "object",
+        "properties": {
+          "secretKey": {
+            "type": "string",
+            "description": "This company's Stripe secret key. Leave out to use the server's Stripe account.",
+            "example": "sk_live_xxx"
+          },
+          "publishableKey": {
+            "type": "string",
+            "description": "This company's Stripe publishable key.",
+            "example": "pk_live_xxx"
+          }
+        }
+      },
       "ExchangeStripeOAuthBodyDto": {
         "type": "object",
         "properties": {
@@ -54210,6 +54235,16 @@
               "connect"
             ],
             "example": "direct"
+          },
+          "stripeUsesOwnKeys": {
+            "type": "boolean",
+            "description": "Whether this company connected its own Stripe account keys.",
+            "example": true
+          },
+          "stripeHasServerKeys": {
+            "type": "boolean",
+            "description": "Whether the server has shared Stripe keys configured.",
+            "example": false
           }
         },
         "required": [
@@ -54224,7 +54259,9 @@
           "stripeAuthLink",
           "stripeCurrencies",
           "stripeRedirectUrl",
-          "stripeMode"
+          "stripeMode",
+          "stripeUsesOwnKeys",
+          "stripeHasServerKeys"
         ]
       },
       "GetPaymentMethodsStateDto": {

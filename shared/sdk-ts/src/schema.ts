@@ -2075,7 +2075,7 @@ export interface paths {
         put?: never;
         /**
          * Connect own Stripe account
-         * @description Links the Stripe account that owns the server secret key, so invoices can be paid online without Stripe Connect.
+         * @description Links this company's own Stripe account (from the keys in the body) or, without keys, the server's Stripe account, so invoices can be paid online without Stripe Connect.
          */
         post: operations["StripeIntegrationController_connectOwnAccount"];
         delete?: never;
@@ -10335,6 +10335,18 @@ export interface components {
              * @example https://connect.stripe.com/oauth/authorize?response_type=code&client_id=...
              */
             url: string;
+        };
+        ConnectOwnStripeAccountBodyDto: {
+            /**
+             * @description This company's Stripe secret key. Leave out to use the server's Stripe account.
+             * @example sk_live_xxx
+             */
+            secretKey?: string;
+            /**
+             * @description This company's Stripe publishable key.
+             * @example pk_live_xxx
+             */
+            publishableKey?: string;
         };
         ExchangeStripeOAuthBodyDto: {
             /**
@@ -20059,18 +20071,6 @@ export interface components {
              * @example false
              */
             stripeHasServerKeys: boolean;
-        };
-        ConnectOwnStripeAccountBodyDto: {
-            /**
-             * @description This company's Stripe secret key. Leave out to use the server's Stripe account.
-             * @example sk_live_xxx
-             */
-            secretKey?: string;
-            /**
-             * @description This company's Stripe publishable key.
-             * @example pk_live_xxx
-             */
-            publishableKey?: string;
         };
         GetPaymentMethodsStateDto: {
             /** @description Stripe payment integration state. */
