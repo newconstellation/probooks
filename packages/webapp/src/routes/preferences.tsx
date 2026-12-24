@@ -60,6 +60,15 @@ export const getPreferenceRoutes = () => [
     exact: true,
   },
   {
+    path: `${BASE_URL}/email`,
+    component: lazy(() =>
+      import('../containers/Preferences/Email/PreferencesEmailPage').then(
+        (m) => ({ default: m.PreferencesEmailPage }),
+      ),
+    ),
+    exact: true,
+  },
+  {
     path: `${BASE_URL}/payment-methods`,
     component: lazy(() =>
       import(

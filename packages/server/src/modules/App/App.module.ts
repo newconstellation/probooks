@@ -78,6 +78,7 @@ import { InventoryAdjustmentsModule } from '../InventoryAdjutments/InventoryAdju
 import { PostHogModule } from '../EventsTracker/postHog.module';
 import { EventTrackerModule } from '../EventsTracker/EventTracker.module';
 import { MailModule } from '../Mail/Mail.module';
+import { MailSettingsModule } from '../MailSettings/MailSettings.module';
 import { FinancialStatementsModule } from '../FinancialStatements/FinancialStatements.module';
 import { StripePaymentModule } from '../StripePayment/StripePayment.module';
 import { FeaturesModule } from '../Features/Features.module';
@@ -208,6 +209,7 @@ import { AppThrottleModule } from './AppThrottle.module';
     ChromiumlyTenancyModule,
     TransformerModule,
     MailModule,
+    MailSettingsModule,
     ItemsModule,
     ItemReorderPointsModule,
     ItemCategoryModule,

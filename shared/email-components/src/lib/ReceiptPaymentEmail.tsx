@@ -8,6 +8,7 @@ import {
   Text,
 } from '@react-email/components';
 import isEmpty from 'lodash.isempty';
+import { MessageLines } from './MessageLines';
 import { EmailTemplateLayout } from './EmailTemplateLayout';
 import { EmailTemplate } from './EmailTemplate';
 export interface ReceiptEmailTemplateProps {
@@ -102,7 +103,7 @@ export const ReceiptEmailTemplate: React.FC<
           </Row>
         </Section>
 
-        <Text style={messageStyle}>{message}</Text>
+        <Text style={messageStyle}><MessageLines text={message} /></Text>
 
         <Section style={totalsSectionStyle}>
           {items.map((item, index) => (

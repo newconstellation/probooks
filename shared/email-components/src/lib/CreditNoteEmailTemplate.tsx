@@ -8,6 +8,7 @@ import {
   Text,
 } from '@react-email/components';
 import isEmpty from 'lodash.isempty';
+import { MessageLines } from './MessageLines';
 import { EmailTemplateLayout } from './EmailTemplateLayout';
 import { CSSProperties } from 'react';
 import { EmailTemplate } from './EmailTemplate';
@@ -118,7 +119,7 @@ export const CreditNoteEmailTemplate: React.FC<
             </Row>
           </Section>
 
-          <Text style={messageStyle}>{message}</Text>
+          <Text style={messageStyle}><MessageLines text={message} /></Text>
           <Button
             href={viewButtonUrl}
             style={{

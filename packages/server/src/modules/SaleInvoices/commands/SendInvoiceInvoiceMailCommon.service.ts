@@ -1,3 +1,4 @@
+import { applySignature } from '@/modules/MailSettings/utils';
 import { GetSaleInvoice } from '../queries/GetSaleInvoice.service';
 import {
   DEFAULT_INVOICE_MAIL_CONTENT,
@@ -39,7 +40,7 @@ export class SendSaleInvoiceMailCommon {
       .findById(invoiceId)
       .throwIfNotFound();
 
-    const contactMailDefaultOptions =
+    const { signature, ...contactMailDefaultOptions } =
       await this.contactMailNotification.getDefaultMailOptions(
         saleInvoice.customerId,
       );
@@ -48,7 +49,7 @@ export class SendSaleInvoiceMailCommon {
     return {
       ...contactMailDefaultOptions,
       subject: defaultSubject,
-      message: defaultMessage,
+      message: applySignature(defaultMessage, signature),
       attachInvoice: true,
       formatArgs,
     };
