@@ -26,6 +26,7 @@ import type {
   CreateStripeAccountLinkBody,
   CreateStripeAccountSessionBody,
   ExchangeStripeOAuthBody,
+  ConnectOwnStripeAccountBody,
 } from '@bigcapital/sdk-ts';
 
 // Create Stripe Account Link
@@ -134,13 +135,14 @@ export const useSetStripeAccountCallback = (
 // Connect the server's own Stripe account (direct mode)
 // ------------------------------------
 export const useConnectOwnStripeAccount = (
-  options?: UseMutationOptions<void, Error, void>,
-): UseMutationResult<void, Error, void> => {
+  options?: UseMutationOptions<void, Error, ConnectOwnStripeAccountBody | void>,
+): UseMutationResult<void, Error, ConnectOwnStripeAccountBody | void> => {
   const fetcher = useApiFetcher();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => fetchConnectOwnStripeAccount(fetcher),
+    mutationFn: (values: ConnectOwnStripeAccountBody | void) =>
+      fetchConnectOwnStripeAccount(fetcher, values || {}),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: paymentServicesKeys.state() });
       queryClient.invalidateQueries({ queryKey: paymentServicesKeys.list() });

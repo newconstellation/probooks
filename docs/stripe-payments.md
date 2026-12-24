@@ -15,7 +15,28 @@ keeps working as before.
 `STRIPE_PAYMENT_MODE` picks the mode. Without it, the mode is `connect` when
 `STRIPE_PAYMENT_CLIENT_ID` is set and `direct` otherwise.
 
-## Direct mode setup
+## One Stripe account per company (recommended)
+
+In direct mode each company (workspace) can use its own Stripe account, so
+separate businesses are paid into separate bank accounts:
+
+1. In Stripe, open **Developers > API keys** for that company's account and
+   copy the publishable key (`pk_live_...`) and the standard secret key
+   (`sk_live_...`). A restricted key won't work, because Probooks creates the
+   webhook itself.
+2. In Probooks, switch to that company, open **Preferences > Payment Methods**,
+   click **Set it Up**, paste both keys and click **Connect Stripe**.
+
+Probooks checks the keys, stores them encrypted in that company's database,
+and adds a webhook on the Stripe account at
+`https://<your-domain>/api/webhooks/stripe/company/<organization id>/<token>`,
+verified with its own signing secret. No server environment variables are
+needed. Deleting the connection removes that webhook; **Change Stripe account**
+reconnects with new keys.
+
+## Shared server account (direct mode)
+
+Companies that don't paste their own keys use the account set on the server:
 
 1. In the Stripe dashboard, open **Developers > API keys** and copy the
    secret key (`sk_live_...`) and publishable key (`pk_live_...`). A restricted

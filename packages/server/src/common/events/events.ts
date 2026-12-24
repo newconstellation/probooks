@@ -764,6 +764,7 @@ export const events = {
     onEditing: 'onPaymentMethodEditing',
     onEdited: 'onPaymentMethodEdited',
 
+    onDeleting: 'onPaymentMethodDeleting',
     onDeleted: 'onPaymentMethodDeleted',
   },
 

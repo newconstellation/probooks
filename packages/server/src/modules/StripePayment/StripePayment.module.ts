@@ -14,7 +14,12 @@ import { CreatePaymentReceiveStripePayment } from './CreatePaymentReceivedStripe
 import { SaleInvoicesModule } from '../SaleInvoices/SaleInvoices.module';
 import { PaymentsReceivedModule } from '../PaymentReceived/PaymentsReceived.module';
 import { TenancyModule } from '../Tenancy/Tenancy.module';
-import { ConnectOwnStripeAccountService } from './ConnectOwnStripeAccount';
+import {
+  ConnectOwnStripeAccountService,
+  RemoveStripeWebhookOnDeleteSubscriber,
+} from './ConnectOwnStripeAccount';
+import { StripeSecretCrypto } from './StripeSecretCrypto';
+import { StripeCompanyWebhooksController } from './StripeCompanyWebhooks.controller';
 
 @Module({
   imports: [
@@ -25,6 +30,7 @@ import { ConnectOwnStripeAccountService } from './ConnectOwnStripeAccount';
   ],
   providers: [
     StripePaymentService,
+    StripeSecretCrypto,
     GetStripeAuthorizationLinkService,
     CreateStripeAccountLinkService,
     CreateStripeAccountService,
@@ -34,12 +40,17 @@ import { ConnectOwnStripeAccountService } from './ConnectOwnStripeAccount';
     SeedStripeAccountsOnOAuthGrantedSubscriber,
     StripeWebhooksSubscriber,
     ConnectOwnStripeAccountService,
+    RemoveStripeWebhookOnDeleteSubscriber,
   ],
   exports: [
     StripePaymentService,
     GetStripeAuthorizationLinkService,
     ConnectOwnStripeAccountService,
   ],
-  controllers: [StripeIntegrationController, StripePaymentWebhooksController],
+  controllers: [
+    StripeIntegrationController,
+    StripePaymentWebhooksController,
+    StripeCompanyWebhooksController,
+  ],
 })
 export class StripePaymentModule {}

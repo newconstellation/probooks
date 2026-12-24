@@ -7,6 +7,11 @@ export class PaymentIntegration extends BaseModel {
   readonly payoutEnabled!: boolean;
   readonly accountId!: string;
   readonly options!: Record<string, any>;
+  readonly secretKeyEncrypted?: string | null;
+  readonly publishableKey?: string | null;
+  readonly webhookSecretEncrypted?: string | null;
+  readonly webhookToken?: string | null;
+  readonly webhookEndpointId?: string | null;
 
   static get tableName() {
     return 'payment_integrations';
@@ -14,6 +19,24 @@ export class PaymentIntegration extends BaseModel {
 
   static get idColumn() {
     return 'id';
+  }
+
+  /**
+   * Never send the stored Stripe secrets to the browser.
+   */
+  $formatJson(json) {
+    const formatted = super.$formatJson(json);
+    delete formatted.secretKeyEncrypted;
+    delete formatted.webhookSecretEncrypted;
+    delete formatted.webhookToken;
+    return formatted;
+  }
+
+  /**
+   * Whether this company uses its own Stripe keys (not the server's).
+   */
+  get hasOwnKeys(): boolean {
+    return !!this.secretKeyEncrypted;
   }
 
   static get virtualAttributes() {

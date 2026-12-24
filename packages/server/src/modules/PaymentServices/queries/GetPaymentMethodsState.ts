@@ -73,6 +73,10 @@ export class GetPaymentMethodsStateService {
         stripeAuthLink,
         stripeRedirectUrl,
         stripeMode,
+        stripeUsesOwnKeys: !!stripePayment?.secretKeyEncrypted,
+        stripeHasServerKeys: !!this.configService.get(
+          'stripePayment.secretKey',
+        ),
       },
     };
     return paymentMethodPOJO;
@@ -83,12 +87,15 @@ export class GetPaymentMethodsStateService {
    * @returns {boolean}
    */
   private isStripePaymentConfigured() {
+    // In direct mode each company can paste its own Stripe keys, so the
+    // server needs nothing set up.
+    if (this.configService.get('stripePayment.mode') === 'direct') return true;
+
     return !!(
       this.configService.get('stripePayment.secretKey') &&
       this.configService.get('stripePayment.webhooksSecret') &&
-      (this.configService.get('stripePayment.mode') === 'direct' ||
-        (this.configService.get('stripePayment.publishableKey') &&
-          this.configService.get('stripePayment.clientId')))
+      this.configService.get('stripePayment.publishableKey') &&
+      this.configService.get('stripePayment.clientId')
     );
   }
 }

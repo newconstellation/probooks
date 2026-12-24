@@ -1,4 +1,11 @@
-import { Button, DialogBody, DialogFooter, Intent } from '@blueprintjs/core';
+import {
+  Button,
+  DialogBody,
+  DialogFooter,
+  FormGroup,
+  InputGroup,
+  Intent,
+} from '@blueprintjs/core';
 import { useState } from 'react';
 import styled from 'styled-components';
 import { usePaymentMethodsBoot } from '../../PreferencesPaymentMethodsBoot';
@@ -20,11 +27,23 @@ export function StripePreSetupDialogContent() {
   const { mutateAsync: connectOwnAccount, isPending: isConnecting } =
     useConnectOwnStripeAccount();
   const isDirectMode = paymentMethodsState?.stripe.stripeMode !== 'connect';
+  const hasServerKeys = !!paymentMethodsState?.stripe.stripeHasServerKeys;
+  const [publishableKey, setPublishableKey] = useState<string>('');
+  const [secretKey, setSecretKey] = useState<string>('');
+  const needsKeys = isDirectMode && !hasServerKeys;
+  const canConnect = !needsKeys || !!secretKey.trim();
 
   const handleSetUpBtnClick = () => {
-    // Direct mode: the server already holds this business's Stripe keys.
+    // Direct mode: this company's own Stripe keys (or the server's).
     if (isDirectMode) {
-      connectOwnAccount()
+      connectOwnAccount(
+        secretKey.trim()
+          ? {
+              secretKey: secretKey.trim(),
+              publishableKey: publishableKey.trim() || undefined,
+            }
+          : undefined,
+      )
         .then(() => {
           AppToaster.show({
             intent: Intent.SUCCESS,
@@ -32,11 +51,12 @@ export function StripePreSetupDialogContent() {
           });
           closeDialog(name);
         })
-        .catch(() => {
+        .catch((error) => {
           AppToaster.show({
             intent: Intent.DANGER,
             message:
-              'Could not connect to Stripe. Check the Stripe keys on the server.',
+              (error as { data?: any })?.data?.errors?.[0]?.message ||
+              'Could not connect to Stripe. Check the keys and try again.',
           });
         });
       return;
@@ -60,7 +80,7 @@ export function StripePreSetupDialogContent() {
               <LayoutAutoIcon size={16} />
             </PaymentFeatureIcon>{' '}
             {isDirectMode
-              ? 'Uses the Stripe account whose keys are set on this server.'
+              ? "Each company uses its own Stripe account, so its payments go to that company's bank."
               : "If you're already using Stripe, you can connect your Stripe account to Probooks."}
           </PaymentFeatureItem>
 
@@ -87,6 +107,36 @@ export function StripePreSetupDialogContent() {
             still be recorded by hand.
           </PaymentFeatureItem>
         </Stack>
+
+        {isDirectMode && (
+          <Stack spacing={0}>
+            <KeysNote>
+              In Stripe, open <b>Developers &gt; API keys</b> for this
+              company&apos;s account and copy both keys.
+              {hasServerKeys &&
+                " Leave them blank to use the server's shared Stripe account."}
+            </KeysNote>
+            <FormGroup label={'Publishable key'} labelInfo={'(pk_live_...)'}>
+              <InputGroup
+                value={publishableKey}
+                onChange={(e) => setPublishableKey(e.target.value)}
+                placeholder={'pk_live_...'}
+                autoComplete={'off'}
+                spellCheck={false}
+              />
+            </FormGroup>
+            <FormGroup label={'Secret key'} labelInfo={'(sk_live_...)'}>
+              <InputGroup
+                type={'password'}
+                value={secretKey}
+                onChange={(e) => setSecretKey(e.target.value)}
+                placeholder={'sk_live_...'}
+                autoComplete={'off'}
+                spellCheck={false}
+              />
+            </FormGroup>
+          </Stack>
+        )}
       </DialogBody>
 
       <DialogFooter
@@ -97,6 +147,7 @@ export function StripePreSetupDialogContent() {
               intent={Intent.PRIMARY}
               onClick={handleSetUpBtnClick}
               loading={isRedirecting || isConnecting}
+              disabled={!canConnect}
             >
               {isDirectMode ? 'Connect Stripe' : 'Set Up Stripe'}
             </Button>
@@ -111,6 +162,12 @@ const PaymentFeatureItem = styled('div')`
   padding-left: 20px;
   position: relative;
   padding-left: 50px;
+`;
+
+const KeysNote = styled('p')`
+  font-size: 13px;
+  margin: 0 0 12px;
+  color: var(--color-muted-text);
 `;
 
 const PaymentFeatureIcon = styled('span')`

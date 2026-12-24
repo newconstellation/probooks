@@ -93,14 +93,20 @@ export async function fetchCreateStripeAccount(
 /**
  * Connects the Stripe account that owns the server keys (direct mode).
  */
+export interface ConnectOwnStripeAccountBody {
+  secretKey?: string;
+  publishableKey?: string;
+}
+
 export async function fetchConnectOwnStripeAccount(
   fetcher: ApiFetcher,
+  body: ConnectOwnStripeAccountBody = {},
 ): Promise<void> {
   const post = fetcher
     .path(STRIPE_INTEGRATION_ROUTES.OWN_ACCOUNT)
     .method('post')
     .create();
-  await post({});
+  await post(body as never);
 }
 
 export async function fetchCreateStripeAccountSession(

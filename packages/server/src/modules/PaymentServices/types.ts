@@ -108,6 +108,8 @@ export interface GetPaymentMethodsPOJO {
     stripeCurrencies: Array<string>;
     stripeRedirectUrl: string | null;
     stripeMode: 'direct' | 'connect';
+    stripeUsesOwnKeys: boolean;
+    stripeHasServerKeys: boolean;
   };
 }
 
@@ -190,6 +192,18 @@ export class StripePaymentMethodsStateDto {
     example: 'direct',
   })
   stripeMode: 'direct' | 'connect';
+
+  @ApiProperty({
+    description: 'Whether this company connected its own Stripe account keys.',
+    example: true,
+  })
+  stripeUsesOwnKeys: boolean;
+
+  @ApiProperty({
+    description: 'Whether the server has shared Stripe keys configured.',
+    example: false,
+  })
+  stripeHasServerKeys: boolean;
 }
 
 export class GetPaymentMethodsStateDto {

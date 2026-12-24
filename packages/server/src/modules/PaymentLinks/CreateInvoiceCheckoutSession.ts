@@ -85,12 +85,13 @@ export class CreateInvoiceCheckoutSession {
       );
     }
     const stripeAccountId = stripePaymentMethod?.paymentIntegration?.accountId;
-    const _paymentIntegrationId = stripePaymentMethod?.paymentIntegration?.id;
+    const stripeIntegration = stripePaymentMethod?.paymentIntegration;
 
     // Creates checkout session for the given invoice.
     const session = await this.createCheckoutSession(
       invoice,
       publicPaymentLinkId,
+      stripeIntegration,
       stripeAccountId,
       {
         tenantId: paymentLink.tenantId,
@@ -99,7 +100,9 @@ export class CreateInvoiceCheckoutSession {
     );
     return {
       sessionId: session.id,
-      publishableKey: this.configService.get('stripePayment.publishableKey'),
+      publishableKey:
+        stripeIntegration?.publishableKey ||
+        this.configService.get('stripePayment.publishableKey'),
       redirectTo: session.url,
     };
   }
@@ -117,6 +120,7 @@ export class CreateInvoiceCheckoutSession {
   private createCheckoutSession(
     invoice: ModelObject<SaleInvoice>,
     publicPaymentLinkId: string,
+    stripeIntegration: { secretKeyEncrypted?: string | null } | undefined,
     stripeAccountId?: string,
     metadata?: Record<string, any>,
   ) {
@@ -131,7 +135,10 @@ export class CreateInvoiceCheckoutSession {
     };
     const customerEmail = invoice.customer?.email || undefined;
 
-    return this.stripePaymentService.stripe.checkout.sessions.create(
+    // A company with its own Stripe keys is paid into its own account.
+    const stripe = this.stripePaymentService.clientFor(stripeIntegration);
+
+    return stripe.checkout.sessions.create(
       {
         line_items: [
           {
@@ -156,7 +163,9 @@ export class CreateInvoiceCheckoutSession {
           metadata: sessionMetadata,
         },
       },
-      this.stripePaymentService.getRequestOptions(stripeAccountId),
+      stripeIntegration?.secretKeyEncrypted
+        ? {}
+        : this.stripePaymentService.getRequestOptions(stripeAccountId),
     );
   }
 }
