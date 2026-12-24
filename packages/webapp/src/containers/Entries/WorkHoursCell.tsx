@@ -174,7 +174,7 @@ const CellRoot = styled.div`
 `;
 
 const FormRoot = styled.div`
-  width: 320px;
+  width: 350px;
   padding: 16px;
 `;
 

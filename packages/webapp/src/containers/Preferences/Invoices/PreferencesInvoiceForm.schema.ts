@@ -17,9 +17,8 @@ export const getPreferencesInvoiceFormSchema = () =>
       .max(24)
       .required()
       .label(intl.get('pref.invoices.doubleTimeAfter.field')),
-    // The settings store keeps up to 255 characters.
     paymentDetails: Yup.string()
-      .max(255)
+      .max(1000)
       .optional()
       .label(intl.get('pref.invoices.paymentDetails.field')),
   });
