@@ -73,6 +73,11 @@ export function StripePaymentMethod() {
                 Active
               </Tag>
             )}
+            {isAccountCreated && stripeState?.stripeUsesOwnKeys && (
+              <Tooltip content="This company is paid into its own Stripe account.">
+                <Tag minimal>This company&apos;s account</Tag>
+              </Tooltip>
+            )}
             {!isPaymentEnabled && isAccountCreated && (
               <Tooltip content="The account cannot accept payments because verification may be incomplete, there may be legal or compliance issues, or required documents haven't been submitted or verified.">
                 <Tag minimal intent={Intent.DANGER}>
@@ -104,6 +109,12 @@ export function StripePaymentMethod() {
             <Popover
               content={
                 <Menu>
+                  {stripeState?.stripeMode !== 'connect' && (
+                    <MenuItem
+                      text={'Change Stripe account'}
+                      onClick={handleSetUpBtnClick}
+                    />
+                  )}
                   <MenuItem
                     intent={Intent.DANGER}
                     text={'Delete Connection'}

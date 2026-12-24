@@ -8,6 +8,7 @@ import { CreateStripeAccountLinkResponseDto } from './dtos/CreateStripeAccountLi
 import { CreateStripeAccountResponseDto } from './dtos/CreateStripeAccountResponse.dto';
 import { CreateStripeAccountSessionBodyDto } from './dtos/CreateStripeAccountSessionBody.dto';
 import { CreateStripeAccountSessionResponseDto } from './dtos/CreateStripeAccountSessionResponse.dto';
+import { ConnectOwnStripeAccountBodyDto } from './dtos/ConnectOwnStripeAccountBody.dto';
 
 import { RequirePermission } from '@/modules/Roles/RequirePermission.decorator';
 import { PermissionGuard } from '@/modules/Roles/Permission.guard';
@@ -46,14 +47,18 @@ export class StripeIntegrationController {
   @ApiOperation({
     summary: 'Connect own Stripe account',
     description:
-      'Links the Stripe account that owns the server secret key, so invoices can be paid online without Stripe Connect.',
+      "Links this company's own Stripe account (from the keys in the body) or, without keys, the server's Stripe account, so invoices can be paid online without Stripe Connect.",
   })
   @ApiResponse({
     status: 201,
     description: 'Successfully connected the Stripe account',
   })
-  public async connectOwnAccount() {
-    const integration = await this.stripePaymentApp.connectOwnAccount();
+  @ApiBody({ type: ConnectOwnStripeAccountBodyDto, required: false })
+  public async connectOwnAccount(@Body() body: ConnectOwnStripeAccountBodyDto) {
+    const integration = await this.stripePaymentApp.connectOwnAccount({
+      secretKey: body?.secretKey,
+      publishableKey: body?.publishableKey,
+    });
 
     return { id: integration.id };
   }

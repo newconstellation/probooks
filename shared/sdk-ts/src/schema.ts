@@ -19951,6 +19951,28 @@ export interface components {
              * @enum {string}
              */
             stripeMode: "direct" | "connect";
+            /**
+             * @description Whether this company connected its own Stripe account keys.
+             * @example true
+             */
+            stripeUsesOwnKeys: boolean;
+            /**
+             * @description Whether the server has shared Stripe keys configured.
+             * @example false
+             */
+            stripeHasServerKeys: boolean;
+        };
+        ConnectOwnStripeAccountBodyDto: {
+            /**
+             * @description This company's Stripe secret key. Leave out to use the server's Stripe account.
+             * @example sk_live_xxx
+             */
+            secretKey?: string;
+            /**
+             * @description This company's Stripe publishable key.
+             * @example pk_live_xxx
+             */
+            publishableKey?: string;
         };
         GetPaymentMethodsStateDto: {
             /** @description Stripe payment integration state. */
@@ -25457,7 +25479,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConnectOwnStripeAccountBodyDto"];
+            };
+        };
         responses: {
             /** @description Successfully connected the Stripe account */
             201: {

@@ -1,6 +1,9 @@
 import { Injectable, Scope } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import stripe from 'stripe';
+import { StripeSecretCrypto } from './StripeSecretCrypto';
+
+const STRIPE_API_VERSION = '2024-06-20';
 
 @Injectable({ scope: Scope.DEFAULT })
 export class StripePaymentService {
@@ -10,11 +13,62 @@ export class StripePaymentService {
    * Constructor method.
    * @param {ConfigService} config - ConfigService instance
    */
-  constructor(private readonly config: ConfigService) {
+  constructor(
+    private readonly config: ConfigService,
+    private readonly secretCrypto: StripeSecretCrypto,
+  ) {
     const secretKey = this.config.get('stripePayment.secretKey');
     this.stripe = new stripe(secretKey, {
-      apiVersion: '2024-06-20',
+      apiVersion: STRIPE_API_VERSION,
     });
+  }
+
+  /**
+   * Whether the server itself has Stripe keys (shared by every company that
+   * didn't enter its own).
+   */
+  public hasServerKeys(): boolean {
+    return !!this.config.get('stripePayment.secretKey');
+  }
+
+  /**
+   * A Stripe client for the given secret key.
+   * @param {string} secretKey
+   */
+  public clientForKey(secretKey: string): stripe {
+    return new stripe(secretKey, { apiVersion: STRIPE_API_VERSION });
+  }
+
+  /**
+   * The Stripe client a company's payment integration should use: its own
+   * account when it saved keys, otherwise the server's account.
+   * @param {{ secretKeyEncrypted?: string | null }} integration
+   */
+  public clientFor(integration?: {
+    secretKeyEncrypted?: string | null;
+  }): stripe {
+    if (integration?.secretKeyEncrypted) {
+      return this.clientForKey(
+        this.secretCrypto.decrypt(integration.secretKeyEncrypted),
+      );
+    }
+    return this.stripe;
+  }
+
+  /**
+   * Decrypts a stored secret (webhook signing secret).
+   * @param {string} value
+   */
+  public decryptSecret(value: string): string {
+    return this.secretCrypto.decrypt(value);
+  }
+
+  /**
+   * Encrypts a secret for storage.
+   * @param {string} value
+   */
+  public encryptSecret(value: string): string {
+    return this.secretCrypto.encrypt(value);
   }
 
   /**

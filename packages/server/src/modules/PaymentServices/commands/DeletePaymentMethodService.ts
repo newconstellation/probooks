@@ -37,6 +37,11 @@ export class DeletePaymentMethodService {
       .findById(paymentIntegrationId)
       .throwIfNotFound();
 
+    // Triggers `onPaymentMethodDeleting` event (removes the Stripe webhook).
+    await this.eventEmitter.emitAsync(events.paymentMethod.onDeleting, {
+      paymentIntegrationId,
+    });
+
     return this.uow.withTransaction(async (trx: Knex.Transaction) => {
       // Delete payment methods links.
       await this.transactionPaymentServiceEntryModel()
