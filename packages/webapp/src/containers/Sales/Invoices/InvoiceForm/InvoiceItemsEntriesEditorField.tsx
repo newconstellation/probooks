@@ -40,6 +40,7 @@ export function InvoiceItemsEntriesEditorField() {
           currencyCode={values.currencyCode}
           isInclusiveTax={values.inclusiveExclusiveTax === TaxType.Inclusive}
           batchMode="sale"
+          enableReorder
           workHoursDefaults={invoiceSettings}
           {...getInvoiceLineColumns(isServiceLines, initialValues.entries)}
         />

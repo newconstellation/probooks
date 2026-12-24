@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { faker } from "@faker-js/faker";
-import { createCustomerViaApi, readApiAuth } from "./_api";
+import { createCustomerViaApi, createItemViaApi, readApiAuth } from "./_api";
 import {
   filterInvoicesByNumber,
   selectCustomer,
@@ -237,5 +237,84 @@ test.describe("invoice service lines", () => {
       .first()
       .uncheck({ force: true });
     await expect(table.getByText("800.00")).toBeVisible();
+  });
+});
+
+test.describe("invoice line order", () => {
+  test("should drag the lines into another order and keep it.", async ({
+    page,
+  }) => {
+    const suffix = faker.string.alphanumeric(5);
+    const customer = `E2E Client ${suffix}`;
+    const names = ["First", "Second", "Third"].map((n) => `${n} ${suffix}`);
+    await createCustomerViaApi(API_BASE, readApiAuth(), {
+      displayName: customer,
+    });
+    for (const name of names) {
+      await createItemViaApi(API_BASE, readApiAuth(), {
+        name,
+        type: "service",
+      });
+    }
+    await page.goto("/invoices/new");
+    await waitForInvoiceForm(page, "New Invoice");
+    await selectCustomer(page, customer);
+
+    const items = page.getByPlaceholder("Enter an item...");
+    const quantities = page.locator(".items-entries-table .td-quantity input");
+    const handles = page.getByRole("button", { name: "Drag to reorder" });
+    await expect(handles).toHaveCount(0);
+
+    for (const [index, name] of names.entries()) {
+      await items.nth(index).click();
+      await items.nth(index).pressSequentially(name);
+      await page.getByRole("menuitem", { name, exact: true }).click();
+      await expect(quantities.nth(index)).toHaveValue("1");
+      await quantities.nth(index).fill(String(index + 1));
+      await quantities.nth(index).blur();
+    }
+    const expectOrder = async (order: number[]) => {
+      for (const [index, line] of order.entries()) {
+        await expect(items.nth(index)).toHaveValue(names[line]);
+        await expect(quantities.nth(index)).toHaveValue(String(line + 1));
+      }
+    };
+    // The blank line at the end has no handle and stays there.
+    await expect(handles).toHaveCount(3);
+
+    const from = (await handles.nth(0).boundingBox())!;
+    const to = (await handles.nth(2).boundingBox())!;
+    const x = from.x + from.width / 2;
+    await page.mouse.move(x, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x, to.y + to.height + 60, { steps: 5 });
+    await page.mouse.up();
+    await expectOrder([1, 2, 0]);
+    await expect(items.nth(3)).toHaveValue("");
+
+    await handles.nth(1).focus();
+    await page.keyboard.press("ArrowUp");
+    await expectOrder([2, 1, 0]);
+    await expect(handles.nth(0)).toBeFocused();
+
+    const created = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === "/api/sale-invoices" &&
+        r.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Save as Draft" }).click();
+    const response = await created;
+    expect(response.ok(), await response.text()).toBeTruthy();
+
+    // The printed invoice and the edit form have the new order.
+    const body = await response.json();
+    const html = await getInvoiceHtml(body.id);
+    const places = [2, 1, 0].map((line) => html.indexOf(names[line]));
+    expect(places).toEqual([...places].sort((a, b) => a - b));
+    expect(places[0]).toBeGreaterThan(-1);
+
+    await page.goto(`/invoices/${body.id}/edit`);
+    await waitForInvoiceForm(page, "Edit Invoice");
+    await expectOrder([2, 1, 0]);
   });
 });

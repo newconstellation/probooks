@@ -5,6 +5,7 @@ import {
   ItemEntriesTableProvider,
   useItemEntriesTableContext,
 } from './ItemEntriesTableProvider';
+import { moveLine } from './reorderUtils';
 import {
   useFetchItemRow,
   useComposeRowsOnEditTableCell,
@@ -20,6 +21,7 @@ import { Features } from '@/constants';
 import { CLASSES } from '@/constants/classes';
 import { useFeatureCan } from '@/hooks/state';
 import { useUncontrolled } from '@/hooks/useUncontrolled';
+import { orderingLinesIndexes } from '@/utils';
 
 interface ItemsEntriesTableProps {
   initialValue?: ItemEntry[];
@@ -30,6 +32,7 @@ interface ItemsEntriesTableProps {
   enableTaxRates?: boolean;
   enableDiscount?: boolean;
   serviceLines?: boolean;
+  enableReorder?: boolean;
   workHoursDefaults?: WorkHoursDefaults;
   items?: Item[];
   itemType?: string;
@@ -139,6 +142,12 @@ function ItemEntriesTableRoot() {
     [composeRowsOnUpdateRow, handleChange],
   );
 
+  // Handle moving a line to another place.
+  const handleMoveRow = (from: number, to: number) => {
+    if (from === to) return;
+    handleChange(orderingLinesIndexes(moveLine(localValue, from, to)));
+  };
+
   return (
     <DataTableEditable
       className={classNames(CLASSES.DATATABLE_EDITOR_ITEMS_ENTRIES)}
@@ -155,6 +164,9 @@ function ItemEntriesTableRoot() {
         updateData: handleUpdateData,
         updateRow: handleUpdateRow,
         removeRow: handleRemoveRow,
+        moveRow: handleMoveRow,
+        // The item being fetched fills its line in by its place.
+        canReorder: !isItemFetching,
         autoFocus: ['itemId', 0],
         currencyCode,
         batchMode,

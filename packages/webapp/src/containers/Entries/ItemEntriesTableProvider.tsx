@@ -31,6 +31,8 @@ export interface ItemEntriesTableContextValue {
   serviceLines?: boolean;
   /* The hours after which overtime and double time start on new lines. */
   workHoursDefaults?: WorkHoursDefaults;
+  /* Lets the lines be dragged into another order. */
+  enableReorder?: boolean;
   /* The items list used on the item cell suggestions. */
   items?: unknown[];
   /* The type of the items entries (sellable/purchasable). */

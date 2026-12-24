@@ -3,6 +3,7 @@ import { Popover2 } from '@blueprintjs/popover2';
 import React from 'react';
 import intl from 'react-intl-universal';
 import { useItemEntriesTableContext } from './ItemEntriesTableProvider';
+import { ReorderCell } from './ReorderCell';
 import { WorkHoursCell } from './WorkHoursCell';
 import type { Batch } from '@/ee/batches/hooks/query/queries';
 import type { ItemEntryBatchAllocation } from '@/interfaces/ItemEntries';
@@ -248,10 +249,25 @@ export function useEditableItemsEntriesColumns() {
     enableDiscount = true,
     serviceLines,
     batchMode,
+    enableReorder,
   } = useItemEntriesTableContext();
 
   return React.useMemo(
     () => [
+      ...(enableReorder
+        ? [
+            {
+              Header: '',
+              id: 'reorder',
+              Cell: ReorderCell,
+              disableSortBy: true,
+              disableResizing: true,
+              width: 28,
+              minWidth: 28,
+              align: Align.Center,
+            },
+          ]
+        : []),
       ...(serviceLines
         ? [
             {
@@ -364,6 +380,13 @@ export function useEditableItemsEntriesColumns() {
         align: Align.Center,
       },
     ],
-    [batchMode, enableDiscount, enableTaxRates, landedCost, serviceLines],
+    [
+      batchMode,
+      enableDiscount,
+      enableReorder,
+      enableTaxRates,
+      landedCost,
+      serviceLines,
+    ],
   );
 }

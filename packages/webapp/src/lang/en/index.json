@@ -1497,6 +1497,7 @@
   "item_entries.products_services.hint": "Enter products or services you sell or buy to keep tracking what your sold or purchased.",
   "item_entries.landed.hint": "This option allows you to be able to add additional costs eg. freight then allocate cost to the items in your bills.",
   "item_entries.remove_row": "Remove line",
+  "item_entries.reorder_row": "Drag to reorder",
   "invoice.auto_increment.auto": "Your invoice numbers are set on auto-increment mode. Are you sure want to changing this setting?",
   "invoice.auto_increment.manually": "Your invoice numbers are set on manual mode. Are you sure want to changing this settings?",
   "manual_journals.auto_increment.auto": "Your journal numbers are set on auto-increment mode. Are you sure want to changing this setting?",
