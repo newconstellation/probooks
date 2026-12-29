@@ -1,3 +1,4 @@
+import { applySignature } from '@/modules/MailSettings/utils';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import {
@@ -21,7 +22,7 @@ import {
   SaleReceiptSendMailPayload,
 } from '../types/SaleReceipts.types';
 import { SaleReceipt } from '../models/SaleReceipt';
-import { MailTransporter } from '@/modules/Mail/MailTransporter.service';
+import { CompanyMailer } from '@/modules/MailSettings/CompanyMailer.service';
 import { Mail } from '@/modules/Mail/Mail';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { GetSaleReceiptMailTemplateService } from '../queries/GetSaleReceiptMailTemplate.service';
@@ -34,14 +35,14 @@ export class SaleReceiptMailNotification {
    * @param {SaleReceiptsPdfService} receiptPdfService - Sale receipt pdf service.
    * @param {ContactMailNotification} contactMailNotification - Contact mail notification service.
    * @param {EventEmitter2} eventEmitter - Event emitter.
-   * @param {MailTransporter} mailTransporter - Mail transporter service.
+   * @param {CompanyMailer} companyMailer - Sends from the company's own account.
    */
   constructor(
     private readonly getSaleReceiptService: GetSaleReceipt,
     private readonly receiptPdfService: SaleReceiptsPdfService,
     private readonly contactMailNotification: ContactMailNotification,
     private readonly eventEmitter: EventEmitter2,
-    private readonly mailTransporter: MailTransporter,
+    private readonly companyMailer: CompanyMailer,
     private readonly tenancyContext: TenancyContext,
     private readonly getReceiptMailTemplateService: GetSaleReceiptMailTemplateService,
 
@@ -61,6 +62,8 @@ export class SaleReceiptMailNotification {
     saleReceiptId: number,
     messageOptions: SaleReceiptMailOptsDTO,
   ) {
+    await this.companyMailer.assertCanSend();
+
     const tenant = await this.tenancyContext.getTenant();
     const user = await this.tenancyContext.getSystemUser();
 
@@ -98,13 +101,13 @@ export class SaleReceiptMailNotification {
       .throwIfNotFound();
 
     const formatArgs = await this.textFormatterArgs(saleReceiptId);
-    const mailOptions =
+    const { signature, ...mailOptions } =
       await this.contactMailNotification.getDefaultMailOptions(
         saleReceipt.customerId,
       );
     return {
       ...mailOptions,
-      message: DEFAULT_RECEIPT_MAIL_CONTENT,
+      message: applySignature(DEFAULT_RECEIPT_MAIL_CONTENT, signature),
       subject: DEFAULT_RECEIPT_MAIL_SUBJECT,
       attachReceipt: true,
       formatArgs,
@@ -216,7 +219,7 @@ export class SaleReceiptMailNotification {
       events.saleReceipt.onMailSend,
       eventPayload,
     );
-    await this.mailTransporter.send(mail);
+    await this.companyMailer.sendToClient(mail);
 
     await this.eventEmitter.emitAsync(
       events.saleReceipt.onMailSent,

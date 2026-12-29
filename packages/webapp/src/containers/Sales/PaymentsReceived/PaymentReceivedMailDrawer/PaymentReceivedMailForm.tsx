@@ -59,11 +59,11 @@ export function PaymentReceivedSendMailForm({
         setSubmitting(false);
         closeDrawer(name);
       })
-      .catch(() => {
+      .catch((error) => {
         setSubmitting(false);
         AppToaster.show({
-          message: 'Something went wrong!',
-          intent: Intent.SUCCESS,
+          message: error?.data?.errors?.[0]?.message || 'Something went wrong!',
+          intent: Intent.DANGER,
         });
       });
   };

@@ -52,8 +52,8 @@ export function EstimateSendMailForm({ children }: EstimateSendMailFormProps) {
       .catch((error) => {
         setSubmitting(false);
         AppToaster.show({
-          message: 'Something went wrong!',
-          intent: Intent.SUCCESS,
+          message: error?.data?.errors?.[0]?.message || 'Something went wrong!',
+          intent: Intent.DANGER,
         });
       });
   };

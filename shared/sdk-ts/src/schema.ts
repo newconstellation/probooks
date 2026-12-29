@@ -463,6 +463,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mail-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get the company's email settings */
+        get: operations["MailSettingsController_getSettings"];
+        /** Check and save the company's email settings */
+        put: operations["MailSettingsController_saveSettings"];
+        post?: never;
+        /** Disconnect the company's email account */
+        delete: operations["MailSettingsController_removeSettings"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mail-settings/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test email with the saved settings */
+        post: operations["MailSettingsController_sendTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/items": {
         parameters: {
             query?: never;
@@ -6568,6 +6604,45 @@ export interface components {
              * @example true
              */
             required: boolean;
+        };
+        MailSettingsResponseDto: {
+            /** @description Whether this company has its own email set up */
+            connected: boolean;
+            fromAddress: string;
+            fromName: string;
+            smtpHost: string;
+            smtpPort: number;
+            smtpUsername: string;
+            copyTo: string;
+            signature: string;
+        };
+        SaveMailSettingsDto: {
+            /**
+             * @description The address this company sends from.
+             * @example billing@example.com
+             */
+            fromAddress: string;
+            /** @description The sender name. Leave out to use the company name. */
+            fromName?: string;
+            /** @example smtp.gmail.com */
+            smtpHost: string;
+            /**
+             * @example 587
+             * @enum {number}
+             */
+            smtpPort: 587 | 465 | 2525;
+            /** @description The sign-in name, when it is not the sending address. */
+            smtpUsername?: string;
+            /** @description The mail password. Leave out to keep the saved one. */
+            password?: string;
+            /** @description Gets a blind copy of every email sent to clients. */
+            copyTo?: string;
+            /** @description Closes the default message of every email to clients. */
+            signature?: string;
+        };
+        SendTestMailResponseDto: {
+            /** @description Where the test email went */
+            sentTo: string;
         };
         ItemErrorResponseDto: {
             /**
@@ -21912,6 +21987,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrganizationTwoFactorResponseDto"];
+                };
+            };
+        };
+    };
+    MailSettingsController_getSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSettingsResponseDto"];
+                };
+            };
+        };
+    };
+    MailSettingsController_saveSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMailSettingsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSettingsResponseDto"];
+                };
+            };
+        };
+    };
+    MailSettingsController_removeSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MailSettingsController_sendTest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendTestMailResponseDto"];
                 };
             };
         };

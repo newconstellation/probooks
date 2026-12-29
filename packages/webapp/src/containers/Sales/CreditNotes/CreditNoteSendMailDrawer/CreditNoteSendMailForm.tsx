@@ -54,7 +54,7 @@ export function CreditNoteSendMailForm({
       .catch((error) => {
         setSubmitting(false);
         AppToaster.show({
-          message: 'Something went wrong!',
+          message: error?.data?.errors?.[0]?.message || 'Something went wrong!',
           intent: Intent.DANGER,
         });
       });

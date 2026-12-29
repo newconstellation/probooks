@@ -1,3 +1,4 @@
+import { MailSettingsService } from '../MailSettings/MailSettings.service';
 import { castArray } from 'lodash';
 import { Inject, Injectable } from '@nestjs/common';
 import { MailTenancy } from '../MailTenancy/MailTenancy.service';
@@ -12,6 +13,7 @@ export class ContactMailNotification {
   constructor(
     private readonly mailTenancy: MailTenancy,
     private readonly tenantContext: TenancyContext,
+    private readonly mailSettings: MailSettingsService,
 
     @Inject(Customer.name)
     private readonly customerModel: TenantModelProxy<typeof Customer>,
@@ -22,10 +24,10 @@ export class ContactMailNotification {
    * @param {number} invoiceId - Contact id.
    * @returns {Promise<Pick<CommonMailOptions, 'to' | 'from'>>}
    */
-  public async getDefaultMailOptions(
-    customerId: number,
-  ): Promise<
-    Pick<CommonMailOptions, 'to' | 'from' | 'toOptions' | 'fromOptions'>
+  public async getDefaultMailOptions(customerId: number): Promise<
+    Pick<CommonMailOptions, 'to' | 'from' | 'toOptions' | 'fromOptions'> & {
+      signature?: string | null;
+    }
   > {
     const customer = await this.customerModel()
       .query()
@@ -41,7 +43,9 @@ export class ContactMailNotification {
     const to = toAddress?.mail ? castArray(toAddress?.mail) : [];
     const from = fromAddress?.mail ? castArray(fromAddress?.mail) : [];
 
-    return { to, from, toOptions, fromOptions };
+    const signature = (await this.mailSettings.find())?.signature;
+
+    return { to, from, toOptions, fromOptions, signature };
   }
 
   /**

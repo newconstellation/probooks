@@ -860,6 +860,93 @@
         ]
       }
     },
+    "/api/mail-settings": {
+      "get": {
+        "operationId": "MailSettingsController_getSettings",
+        "summary": "Get the company's email settings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSettingsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail Settings"
+        ]
+      },
+      "put": {
+        "operationId": "MailSettingsController_saveSettings",
+        "summary": "Check and save the company's email settings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMailSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSettingsResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail Settings"
+        ]
+      },
+      "delete": {
+        "operationId": "MailSettingsController_removeSettings",
+        "summary": "Disconnect the company's email account",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "Mail Settings"
+        ]
+      }
+    },
+    "/api/mail-settings/test": {
+      "post": {
+        "operationId": "MailSettingsController_sendTest",
+        "summary": "Send a test email with the saved settings",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SendTestMailResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "Mail Settings"
+        ]
+      }
+    },
     "/api/items": {
       "get": {
         "operationId": "ItemsController_getItems",
@@ -30458,6 +30545,106 @@
         },
         "required": [
           "required"
+        ]
+      },
+      "MailSettingsResponseDto": {
+        "type": "object",
+        "properties": {
+          "connected": {
+            "type": "boolean",
+            "description": "Whether this company has its own email set up"
+          },
+          "fromAddress": {
+            "type": "string"
+          },
+          "fromName": {
+            "type": "string"
+          },
+          "smtpHost": {
+            "type": "string"
+          },
+          "smtpPort": {
+            "type": "number"
+          },
+          "smtpUsername": {
+            "type": "string"
+          },
+          "copyTo": {
+            "type": "string"
+          },
+          "signature": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "connected",
+          "fromAddress",
+          "fromName",
+          "smtpHost",
+          "smtpPort",
+          "smtpUsername",
+          "copyTo",
+          "signature"
+        ]
+      },
+      "SaveMailSettingsDto": {
+        "type": "object",
+        "properties": {
+          "fromAddress": {
+            "type": "string",
+            "description": "The address this company sends from.",
+            "example": "billing@example.com"
+          },
+          "fromName": {
+            "type": "string",
+            "description": "The sender name. Leave out to use the company name."
+          },
+          "smtpHost": {
+            "type": "string",
+            "example": "smtp.gmail.com"
+          },
+          "smtpPort": {
+            "type": "number",
+            "example": 587,
+            "enum": [
+              587,
+              465,
+              2525
+            ]
+          },
+          "smtpUsername": {
+            "type": "string",
+            "description": "The sign-in name, when it is not the sending address."
+          },
+          "password": {
+            "type": "string",
+            "description": "The mail password. Leave out to keep the saved one."
+          },
+          "copyTo": {
+            "type": "string",
+            "description": "Gets a blind copy of every email sent to clients."
+          },
+          "signature": {
+            "type": "string",
+            "description": "Closes the default message of every email to clients."
+          }
+        },
+        "required": [
+          "fromAddress",
+          "smtpHost",
+          "smtpPort"
+        ]
+      },
+      "SendTestMailResponseDto": {
+        "type": "object",
+        "properties": {
+          "sentTo": {
+            "type": "string",
+            "description": "Where the test email went"
+          }
+        },
+        "required": [
+          "sentTo"
         ]
       },
       "ItemErrorResponseDto": {

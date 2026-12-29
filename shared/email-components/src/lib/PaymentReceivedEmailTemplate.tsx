@@ -7,6 +7,7 @@ import {
   Section,
   Text,
 } from '@react-email/components';
+import { MessageLines } from './MessageLines';
 import { EmailTemplateLayout } from './EmailTemplateLayout';
 import { EmailTemplate } from './EmailTemplate';
 import { CSSProperties } from 'react';
@@ -86,7 +87,7 @@ export const PaymentReceivedEmailTemplate: React.FC<
             </Row>
           </Section>
 
-          <Text style={paymentMessageStyle}>{message}</Text>
+          <Text style={paymentMessageStyle}><MessageLines text={message} /></Text>
 
           <Section style={totalsSectionStyle}>
             {items.map((item, index) => (

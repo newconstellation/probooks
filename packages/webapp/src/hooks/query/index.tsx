@@ -54,6 +54,7 @@ export * from './payment-link';
 export * from './payment-services';
 export * from './pdf-templates';
 export * from './stripe-integration';
+export * from './mail-settings';
 
 // Shared configuration (can remain flat)
 export * from './base';

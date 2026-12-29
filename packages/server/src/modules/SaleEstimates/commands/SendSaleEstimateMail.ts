@@ -1,3 +1,4 @@
+import { applySignature } from '@/modules/MailSettings/utils';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { Inject, Injectable } from '@nestjs/common';
@@ -21,7 +22,7 @@ import {
 } from '../types/SaleEstimates.types';
 import { SaleEstimateMailOptions } from '../types/SaleEstimates.types';
 import { Mail } from '@/modules/Mail/Mail';
-import { MailTransporter } from '@/modules/Mail/MailTransporter.service';
+import { CompanyMailer } from '@/modules/MailSettings/CompanyMailer.service';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { GetSaleEstimateMailTemplateService } from '../queries/GetSaleEstimateMailTemplate.service';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
@@ -33,7 +34,7 @@ export class SendSaleEstimateMail {
    * @param {GetSaleEstimate} getSaleEstimateService - Get sale estimate service.
    * @param {ContactMailNotification} contactMailNotification - Contact mail notification service.
    * @param {EventEmitter2} eventPublisher - Event emitter.
-   * @param {MailTransporter} mailTransporter - Mail transporter service.
+   * @param {CompanyMailer} companyMailer - Sends from the company's own account.
    * @param {typeof SaleEstimate} saleEstimateModel - Sale estimate model.
    */
   constructor(
@@ -42,7 +43,7 @@ export class SendSaleEstimateMail {
     private readonly contactMailNotification: ContactMailNotification,
     private readonly getEstimateMailTemplate: GetSaleEstimateMailTemplateService,
     private readonly eventPublisher: EventEmitter2,
-    private readonly mailTransporter: MailTransporter,
+    private readonly companyMailer: CompanyMailer,
     private readonly tenancyContext: TenancyContext,
 
     @Inject(SaleEstimate.name)
@@ -62,6 +63,8 @@ export class SendSaleEstimateMail {
     saleEstimateId: number,
     messageOptions: SaleEstimateMailOptionsDTO,
   ): Promise<void> {
+    await this.companyMailer.assertCanSend();
+
     const tenant = await this.tenancyContext.getTenant();
     const user = await this.tenancyContext.getSystemUser();
 
@@ -118,13 +121,13 @@ export class SendSaleEstimateMail {
 
     const formatArgs = await this.formatterArgs(saleEstimateId);
 
-    const mailOptions =
+    const { signature, ...mailOptions } =
       await this.contactMailNotification.getDefaultMailOptions(
         saleEstimate.customerId,
       );
     return {
       ...mailOptions,
-      message: defaultMessage,
+      message: applySignature(defaultMessage, signature),
       subject: defaultSubject,
       attachEstimate: true,
       formatArgs,
@@ -220,7 +223,7 @@ export class SendSaleEstimateMail {
       events.saleEstimate.onMailSend,
       eventPayload as ISaleEstimateMailPresendEvent,
     );
-    await this.mailTransporter.send(mail);
+    await this.companyMailer.sendToClient(mail);
 
     // Triggers `onSaleEstimateMailSent` event.
     await this.eventPublisher.emitAsync(

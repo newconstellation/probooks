@@ -36,7 +36,7 @@ import { AccountsModule } from '../Accounts/Accounts.module';
 import { SaleInvoiceWriteoffSubscriber } from './subscribers/SaleInvoiceWriteoffSubscriber';
 import { SaleInvoiceWriteoffGLStorage } from './commands/writeoff/SaleInvoiceWriteoffGLStorage';
 import { InvoiceInventoryTransactions } from './commands/inventory/InvoiceInventoryTransactions';
-import { MailModule } from '../Mail/Mail.module';
+import { MailSettingsModule } from '../MailSettings/MailSettings.module';
 import { SMSModule } from '../SMS/SMS.module';
 import { FeaturesModule } from '../Features/Features.module';
 import { GetSaleInvoicesService } from './queries/GetSaleInvoices';
@@ -85,7 +85,7 @@ import { SubscriptionModule } from '../Subscription/Subscription.module';
     PaymentsReceivedModule,
     LedgerModule,
     AccountsModule,
-    MailModule,
+    MailSettingsModule,
     SMSModule,
     FeaturesModule,
     MailNotificationModule,

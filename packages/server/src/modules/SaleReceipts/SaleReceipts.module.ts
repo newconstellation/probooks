@@ -35,7 +35,7 @@ import { InventoryCostModule } from '../InventoryCost/InventoryCost.module';
 import { DynamicListModule } from '../DynamicListing/DynamicList.module';
 import { MailNotificationModule } from '../MailNotification/MailNotification.module';
 import { SendSaleReceiptMailProcess } from './processes/SendSaleReceiptMail.process';
-import { MailModule } from '../Mail/Mail.module';
+import { MailSettingsModule } from '../MailSettings/MailSettings.module';
 import { SMSModule } from '../SMS/SMS.module';
 import { FeaturesModule } from '../Features/Features.module';
 import { SaleReceiptSmsNotification } from './SaleReceiptSmsNotification';
@@ -67,7 +67,7 @@ import { ValidateBulkDeleteSaleReceiptsService } from './ValidateBulkDeleteSaleR
     AccountsModule,
     InventoryCostModule,
     DynamicListModule,
-    MailModule,
+    MailSettingsModule,
     SMSModule,
     FeaturesModule,
     MailNotificationModule,

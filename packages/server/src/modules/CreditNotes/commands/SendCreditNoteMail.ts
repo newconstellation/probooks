@@ -1,3 +1,4 @@
+import { applySignature } from '@/modules/MailSettings/utils';
 import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { Inject, Injectable } from '@nestjs/common';
@@ -21,7 +22,7 @@ import {
   SendCreditNoteMailQueue,
 } from '../types/CreditNotes.types';
 import { Mail } from '@/modules/Mail/Mail';
-import { MailTransporter } from '@/modules/Mail/MailTransporter.service';
+import { CompanyMailer } from '@/modules/MailSettings/CompanyMailer.service';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
 import { GetCreditNoteMailTemplateService } from '../queries/GetCreditNoteMailTemplate.service';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
@@ -34,7 +35,7 @@ export class SendCreditNoteMail {
    * @param {ContactMailNotification} contactMailNotification - Contact mail notification service.
    * @param {GetCreditNoteMailTemplateService} getCreditNoteMailTemplate - Credit note mail template service.
    * @param {EventEmitter2} eventPublisher - Event emitter.
-   * @param {MailTransporter} mailTransporter - Mail transporter service.
+   * @param {CompanyMailer} companyMailer - Sends from the company's own account.
    * @param {TenancyContext} tenancyContext - Tenancy context service.
    * @param {typeof CreditNote} creditNoteModel - Credit note model.
    */
@@ -44,7 +45,7 @@ export class SendCreditNoteMail {
     private readonly contactMailNotification: ContactMailNotification,
     private readonly getCreditNoteMailTemplate: GetCreditNoteMailTemplateService,
     private readonly eventPublisher: EventEmitter2,
-    private readonly mailTransporter: MailTransporter,
+    private readonly companyMailer: CompanyMailer,
     private readonly tenancyContext: TenancyContext,
 
     @Inject(CreditNote.name)
@@ -64,6 +65,8 @@ export class SendCreditNoteMail {
     creditNoteId: number,
     messageOptions: CreditNoteMailOptionsDTO,
   ): Promise<void> {
+    await this.companyMailer.assertCanSend();
+
     const tenant = await this.tenancyContext.getTenant();
     const user = await this.tenancyContext.getSystemUser();
 
@@ -121,13 +124,13 @@ export class SendCreditNoteMail {
 
     const formatArgs = await this.formatterArgs(creditNoteId);
 
-    const mailOptions =
+    const { signature, ...mailOptions } =
       await this.contactMailNotification.getDefaultMailOptions(
         creditNote.customerId,
       );
     return {
       ...mailOptions,
-      message: defaultMessage,
+      message: applySignature(defaultMessage, signature),
       subject: defaultSubject,
       attachPdf: true,
       formatArgs,
@@ -223,7 +226,7 @@ export class SendCreditNoteMail {
       events.creditNote.onMailSend,
       eventPayload as ICreditNoteMailPresendEvent,
     );
-    await this.mailTransporter.send(mail);
+    await this.companyMailer.sendToClient(mail);
 
     // Triggers `onCreditNoteMailSent` event.
     await this.eventPublisher.emitAsync(

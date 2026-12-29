@@ -21,7 +21,7 @@ export function ReceiptSendMailFormFields() {
           ccMultiSelectProps={{ items }}
           bccMultiSelectProps={{ items }}
         />
-        <FFormGroup label={'Submit'} name={'subject'}>
+        <FFormGroup label={'Subject'} name={'subject'}>
           <FInputGroup name={'subject'} large fastField />
         </FFormGroup>
 

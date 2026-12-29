@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ModelObject } from 'objection';
 import { Mail } from '@/modules/Mail/Mail';
-import { MailTransporter } from '@/modules/Mail/MailTransporter.service';
+import { CompanyMailer } from '@/modules/MailSettings/CompanyMailer.service';
 import { TenancyContext } from '@/modules/Tenancy/TenancyContext.service';
 import { UserInvite } from '../models/InviteUser.model';
 import { TenantUser } from '@/modules/Tenancy/TenancyModels/models/TenantUser.model';
@@ -11,7 +11,7 @@ import { TenantUser } from '@/modules/Tenancy/TenancyModels/models/TenantUser.mo
 @Injectable()
 export class SendInviteUsersMailMessage {
   constructor(
-    private readonly mailTransporter: MailTransporter,
+    private readonly companyMailer: CompanyMailer,
     private readonly tenancyContext: TenancyContext,
     private readonly configService: ConfigService,
   ) {}
@@ -49,6 +49,6 @@ export class SendInviteUsersMailMessage {
         email: fromUser.email,
         organizationName: tenant.metadata.name,
       });
-    await this.mailTransporter.send(mail);
+    await this.companyMailer.send(mail);
   }
 }
