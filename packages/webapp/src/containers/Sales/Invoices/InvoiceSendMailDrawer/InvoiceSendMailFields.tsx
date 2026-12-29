@@ -3,6 +3,7 @@ import { useFormikContext } from 'formik';
 import { SendMailViewMessageField } from '../../Estimates/SendMailViewDrawer/SendMailViewMessageField';
 import { SendMailViewToAddressField } from '../../Estimates/SendMailViewDrawer/SendMailViewToAddressField';
 import { useInvoiceMailItems, useSendInvoiceFormatArgsOptions } from './_hooks';
+import { InvoiceSendMailAttachments } from './InvoiceSendMailAttachments';
 import { FCheckbox, FFormGroup, FInputGroup, Group, Stack } from '@/components';
 import { useDrawerContext } from '@/components/Drawer/DrawerProvider';
 import { useDrawerActions } from '@/hooks/state';
@@ -29,6 +30,8 @@ export function InvoiceSendMailFields() {
         <Group>
           <FCheckbox name={'attachPdf'} label={'Attach PDF'} />
         </Group>
+
+        <InvoiceSendMailAttachments />
       </Stack>
 
       <InvoiceSendMailFooter />

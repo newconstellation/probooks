@@ -1,3 +1,4 @@
+import { PdfPages } from '@/modules/ChromiumlyTenancy/PdfPages.service';
 import { getCompanyLogoUri } from '@/modules/Transformer/companyLogoUri';
 import { ItemEntryTransformer } from '@/modules/TransactionItemEntry/ItemEntry.transformer';
 import { SaleInvoiceTransformer } from './SaleInvoice.transformer';
@@ -44,6 +45,7 @@ export class GetSaleInvoiceMailStateTransformer extends SaleInvoiceTransformer {
       'invoiceNo',
 
       'entries',
+      'attachments',
 
       'companyName',
       'companyLogoUri',
@@ -112,6 +114,18 @@ export class GetSaleInvoiceMailStateTransformer extends SaleInvoiceTransformer {
         currencyCode: invoice.currencyCode,
       },
     );
+  };
+
+  /**
+   * Retrieves the files uploaded to the invoice, to choose from when sending.
+   */
+  protected attachments = (invoice) => {
+    return (invoice.attachments ?? []).map((document) => ({
+      key: document.key,
+      name: document.originName || 'Uploaded file',
+      size: document.size ?? null,
+      canBePdfPage: PdfPages.supports(document.mimeType),
+    }));
   };
 
   /**

@@ -36,6 +36,8 @@ import { AccountsModule } from '../Accounts/Accounts.module';
 import { SaleInvoiceWriteoffSubscriber } from './subscribers/SaleInvoiceWriteoffSubscriber';
 import { SaleInvoiceWriteoffGLStorage } from './commands/writeoff/SaleInvoiceWriteoffGLStorage';
 import { InvoiceInventoryTransactions } from './commands/inventory/InvoiceInventoryTransactions';
+import { AttachmentsModule } from '../Attachments/Attachment.module';
+import { InvoiceMailAttachments } from './commands/InvoiceMailAttachments.service';
 import { MailSettingsModule } from '../MailSettings/MailSettings.module';
 import { SMSModule } from '../SMS/SMS.module';
 import { FeaturesModule } from '../Features/Features.module';
@@ -86,6 +88,7 @@ import { SubscriptionModule } from '../Subscription/Subscription.module';
     LedgerModule,
     AccountsModule,
     MailSettingsModule,
+    AttachmentsModule,
     SMSModule,
     FeaturesModule,
     MailNotificationModule,
@@ -114,6 +117,7 @@ import { SubscriptionModule } from '../Subscription/Subscription.module';
     GetSaleInvoice,
     GetInvoicePaymentMail,
     SaleInvoicePdf,
+    InvoiceMailAttachments,
     SaleInvoiceApplication,
     ItemsEntriesService,
     CommandSaleInvoiceValidators,

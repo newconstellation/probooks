@@ -17,6 +17,8 @@ const initialValues: InvoiceSendMailFormValues = {
   cc: [],
   bcc: [],
   attachPdf: true,
+  attachmentKeys: [],
+  attachmentsMode: 'files',
 };
 
 interface InvoiceSendMailFormProps {
