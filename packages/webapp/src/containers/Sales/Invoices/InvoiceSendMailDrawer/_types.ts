@@ -5,4 +5,6 @@ export interface InvoiceSendMailFormValues {
   cc: string[];
   bcc: string[];
   attachPdf: boolean;
+  attachmentKeys: string[];
+  attachmentsMode: 'files' | 'pdf';
 }

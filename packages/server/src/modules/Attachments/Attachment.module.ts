@@ -39,7 +39,7 @@ const models = [
 
 @Module({
   imports: [S3Module, ...models],
-  exports: [...models, GetAttachmentPresignedUrl, PublicFileUrl],
+  exports: [...models, GetAttachment, GetAttachmentPresignedUrl, PublicFileUrl],
   controllers: [AttachmentsController, PublicFilesController],
   providers: [
     DeleteAttachment,

@@ -31,6 +31,7 @@ export class GetSaleInvoiceMailState {
       .withGraphFetched('customer')
       .withGraphFetched('entries.item')
       .withGraphFetched('pdfTemplate')
+      .withGraphFetched('attachments')
       .throwIfNotFound();
 
     const mailOptions =

@@ -200,10 +200,25 @@ export interface SaleInvoiceMailState extends SaleInvoiceMailOptions {
 
   // # Invoice entries
   entries?: Array<{ label: string; total: string; quantity: string | number }>;
+
+  // # Files uploaded to the invoice
+  attachments?: Array<{
+    key: string;
+    name: string;
+    size: number | null;
+    canBePdfPage: boolean;
+  }>;
 }
 
 export interface SendInvoiceMailDTO extends CommonMailOptionsDTO {
   attachInvoice?: boolean;
+
+  // # Whether the invoice PDF goes with the email
+  attachPdf?: boolean;
+
+  // # Uploaded files to send, as separate files or as pages of the invoice PDF
+  attachmentKeys?: string[];
+  attachmentsMode?: 'files' | 'pdf';
 }
 
 export interface ISaleInvoiceNotifyPayload {

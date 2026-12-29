@@ -12,6 +12,7 @@ import {
   SendSaleInvoiceMailJobPayload,
 } from '../SaleInvoice.types';
 import { ISaleInvoiceMailSend } from '../SaleInvoice.types';
+import { InvoiceMailAttachments } from './InvoiceMailAttachments.service';
 import { Mail } from '@/modules/Mail/Mail';
 import { CompanyMailer } from '@/modules/MailSettings/CompanyMailer.service';
 import { SendSaleInvoiceMailJob, SendSaleInvoiceQueue } from '../constants';
@@ -30,6 +31,7 @@ export class SendSaleInvoiceMail {
     private readonly invoiceMail: SendSaleInvoiceMailCommon,
     private readonly eventEmitter: EventEmitter2,
     private readonly companyMailer: CompanyMailer,
+    private readonly mailAttachments: InvoiceMailAttachments,
     private readonly tenancyContect: TenancyContext,
 
     @InjectQueue(SendSaleInvoiceQueue) private readonly sendInvoiceQueue: Queue,
@@ -46,6 +48,7 @@ export class SendSaleInvoiceMail {
     jobOptions?: JobsOptions,
   ) {
     await this.companyMailer.assertCanSend();
+    await this.mailAttachments.validate(saleInvoiceId, messageOptions);
 
     const tenant = await this.tenancyContect.getTenant();
     const user = await this.tenancyContect.getSystemUser();
@@ -97,6 +100,13 @@ export class SendSaleInvoiceMail {
     );
   }
 
+  private async getInvoicePdf(saleInvoiceId: number) {
+    const [content, filename] =
+      await this.invoicePdf.getSaleInvoicePdf(saleInvoiceId);
+
+    return { filename: `${filename}.pdf`, content };
+  }
+
   /**
    * Triggers the mail invoice.
    * @param {number} saleInvoiceId - Sale invoice id.
@@ -118,16 +128,17 @@ export class SendSaleInvoiceMail {
       .setBCC(formattedMessageOptions.bcc)
       .setContent(formattedMessageOptions.message);
 
-    // Attach invoice document.
-    if (formattedMessageOptions.attachInvoice) {
-      // Retrieves document buffer of the invoice pdf document.
-      const [invoicePdfBuffer, invoiceFilename] =
-        await this.invoicePdf.getSaleInvoicePdf(saleInvoiceId);
-
-      mail.setAttachments([
-        { filename: `${invoiceFilename}.pdf`, content: invoicePdfBuffer },
-      ]);
-    }
+    // Attaches the invoice document and the chosen uploaded files.
+    mail.setAttachments(
+      await this.mailAttachments.build(
+        saleInvoiceId,
+        formattedMessageOptions.attachInvoice &&
+          messageOptions.attachPdf !== false
+          ? await this.getInvoicePdf(saleInvoiceId)
+          : null,
+        messageOptions,
+      ),
+    );
     const eventPayload = {
       saleInvoiceId,
       messageOptions,

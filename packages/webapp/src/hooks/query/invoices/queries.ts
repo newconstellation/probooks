@@ -402,6 +402,12 @@ export interface GetSaleInvoiceDefaultOptionsResponse {
     total: number;
     totalFormatted: string;
   }>;
+  attachments?: Array<{
+    key: string;
+    name: string;
+    size: number | null;
+    canBePdfPage: boolean;
+  }>;
   formatArgs: Record<string, string>;
   from: string[];
   to: string[];

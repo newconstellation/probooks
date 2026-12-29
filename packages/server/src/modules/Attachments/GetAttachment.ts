@@ -1,4 +1,8 @@
-import { GetObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  GetObjectCommand,
+  HeadObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { Inject, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { S3_CLIENT } from '../S3/S3.module';
@@ -34,5 +38,29 @@ export class GetAttachment {
     const data = await this.s3.send(new GetObjectCommand(params));
 
     return data;
+  }
+
+  /**
+   * Retrieves the whole content of the given document key.
+   * @param {string} filekey
+   */
+  async getAttachmentContent(filekey: string): Promise<Buffer> {
+    const { Body } = await this.getAttachment(filekey);
+
+    return Buffer.from(await Body.transformToByteArray());
+  }
+
+  /**
+   * Retrieves the stored size of the given document key, in bytes.
+   * @param {string} filekey
+   */
+  async getAttachmentSize(filekey: string): Promise<number> {
+    const { ContentLength } = await this.s3.send(
+      new HeadObjectCommand({
+        Bucket: this.configService.get('s3.bucket'),
+        Key: filekey,
+      }),
+    );
+    return ContentLength ?? 0;
   }
 }
